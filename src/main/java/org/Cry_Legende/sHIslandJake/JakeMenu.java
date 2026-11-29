@@ -253,6 +253,7 @@ final class JakeMenu implements InventoryHolder {
         }
         if (kind == Kind.MAIN) {
             if (slot == s.typeSlot) {
+                plugin.sound(player, s.soundNavigation);
                 open(plugin, player, Kind.TYPES, jake, back);
             } else if (slot == s.visibilitySlot) {
                 plugin.commands().toggleVisibility(player, jake);
@@ -264,16 +265,18 @@ final class JakeMenu implements InventoryHolder {
                 plugin.commands().toggleDiscreet(player);
                 open(plugin, player, Kind.MAIN, jake, back);
             } else if (slot == s.backSlot && !back.isEmpty()) {
+                plugin.sound(player, s.soundNavigation);
                 goBack(player);
             }
             return;
         }
         if (slot == s.typesBackSlot) {
+            plugin.sound(player, s.soundNavigation);
             open(plugin, player, Kind.MAIN, jake, back);
             return;
         }
         if (precedente && slot == s.typesPreviousSlot || suivante && slot == s.typesNextSlot) {
-            plugin.sound(player, s.soundMenu);
+            plugin.sound(player, s.soundNavigation);
             open(plugin, player, Kind.TYPES, jake, back, slot == s.typesNextSlot ? page + 1 : page - 1);
             return;
         }

@@ -153,6 +153,7 @@ final class JakeCommands {
             return;
         }
         boolean visible = plugin.manager().toggleVisible(jake);
+        plugin.sound(player, plugin.settings().soundSuccess);
         plugin.messages().send(player, visible ? "visible" : "cache", "nom", plugin.messages().jakeName(jake.data().type()));
     }
 

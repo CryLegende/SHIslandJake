@@ -310,10 +310,26 @@ public final class SHIslandJake extends JavaPlugin {
         }
     }
 
+    /** Joue au joueur seul « nom [volume [pitch]] » (volume et pitch valent 1 s'ils manquent) ; vide ou « none » = aucun son. */
     void sound(Player player, String sound) {
-        if (sound != null && !sound.isEmpty()) {
-            player.playSound(player.getLocation(), sound, 1f, 1f);
+        if (sound == null || sound.isBlank() || sound.trim().equalsIgnoreCase("none")) {
+            return;
         }
+        String[] parts = sound.trim().split("\\s+");
+        float volume = 1f;
+        float pitch = 1f;
+        try {
+            if (parts.length > 1) {
+                volume = Float.parseFloat(parts[1].replace(',', '.'));
+            }
+            if (parts.length > 2) {
+                pitch = Float.parseFloat(parts[2].replace(',', '.'));
+            }
+        } catch (NumberFormatException e) {
+            getLogger().warning("Son illisible dans la config (« nom volume pitch » attendu) : " + sound);
+            return;
+        }
+        player.playSound(player.getLocation(), parts[0], volume, pitch);
     }
 
     Settings settings() {

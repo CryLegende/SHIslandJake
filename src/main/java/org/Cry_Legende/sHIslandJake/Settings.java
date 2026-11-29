@@ -192,6 +192,7 @@ public final class Settings {
 
     public final String soundClick;
     public final String soundMenu;
+    public final String soundNavigation;
     public final String soundSuccess;
     public final String soundRefusal;
 
@@ -363,6 +364,7 @@ public final class Settings {
 
         soundClick = c.getString("sons.clic", "");
         soundMenu = c.getString("sons.menu", "");
+        soundNavigation = c.getString("sons.navigation", "item.book.page_turn 0.8 1.0");
         soundSuccess = c.getString("sons.succes", "");
         soundRefusal = c.getString("sons.refus", "");
     }

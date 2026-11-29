@@ -490,13 +490,15 @@ menu:
     page-materiau: ARROW
 
 sons:
-  # Sons joués au joueur. Vide = aucun son. Noms des sons Minecraft
-  # (block.anvil.break, ui.toast.in...).
-  # Clic sur Jake, avec la commande « clic ».
-  clic: block.anvil.break
-  # Ouverture des réglages de Jake.
-  menu: ui.toast.in
-  # Apparence choisie, Jake déplacé, Jake discret ou bavard.
-  succes: entity.villager.yes
+  # Sons joués au joueur seul (charte des sons SkyHand) : nom du son Minecraft, puis volume et pitch.
+  # Le nom seul joue à volume 1. Vide = aucun son.
+  # Clic sur Jake, avec la commande « clic » : aucun bruit (ouvrir un menu en cliquant sur un PNJ ne fait pas de son).
+  clic: ''
+  # Ouverture des réglages de Jake par la commande ou en s'accroupissant : aucun bruit.
+  menu: ''
+  # Changer de page, ouvrir la liste des apparences, revenir en arrière dans les réglages.
+  navigation: 'item.book.page_turn 0.8 1.0'
+  # Apparence choisie, Jake déplacé, caché ou montré, discret ou bavard.
+  succes: 'entity.experience_orb.pickup 0.35 1.2'
   # Refus : apparence réservée, bloc hors de l'île, pas membre de l'île.
-  refus: entity.villager.no
+  refus: 'entity.villager.no 0.6 1.0'
