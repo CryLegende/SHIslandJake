@@ -4,7 +4,7 @@
 
 # SHIslandJake
 
-*Jake, le PNJ de chaque île : il parle, réagit à ce que fait le joueur, et un clic lance une commande (le guide sur Opale).*
+*Jake, le PNJ de chaque île SuperiorSkyblock2, qui parle, réagit à ce que fait le joueur et lance une commande au clic.*
 
 <img src="https://img.shields.io/badge/Paper-26.3-f2a900?style=for-the-badge" alt="Paper 26.3"> <img src="https://img.shields.io/badge/Java-25-e76f00?style=for-the-badge" alt="Java 25"> <img src="https://img.shields.io/badge/SkyHand-Opale-3aa655?style=for-the-badge" alt="SkyHand Opale">
 
@@ -14,7 +14,11 @@
 
 ## Présentation
 
+Jake, le PNJ de chaque île SuperiorSkyblock2, qui parle, réagit à ce que fait le joueur et lance une commande au clic.
+
 Chaque île SuperiorSkyblock2 a son Jake, posé près du centre à la création de l'île, avec son nom au-dessus de lui. Un membre de l'île qui clique sur Jake lance la commande `clic.commande` (le guide, SHGuide, sur Opale) ; accroupi, il ouvre les réglages de Jake. Un visiteur reçoit un message.
+
+Utilisé sur : **Opale**.
 
 ### Le corps de Jake
 
@@ -71,37 +75,58 @@ Les apparences s'obtiennent en jouant et ne s'utilisent qu'avec VIP et plus : `t
 
 Le plugin garde lui-même ses Jake (`jakes.yml`) ; ils ne sont dessinés que là où un joueur passe. Le suivi ne regarde que la grille autour de chaque joueur, toutes les `affichage.intervalle-ticks` ticks : le nombre d'îles n'entre pas en compte, et ce qu'un joueur a reçu n'est renvoyé que s'il change. Un joueur qui n'a pas bougé de plus de `affichage.mouvement-minimum` bloc, pour qui aucun Jake n'a changé et dont l'alerte n'est pas à relire est sauté (seule son ambiance est regardée). Le moteur n'est interrogé sur un modèle montré que toutes les `affichage.verification-modele-secondes` et à l'arrivée d'un joueur. L'état « près de Jake » survit à un rechargement ou à un Jake redessiné : seule une vraie arrivée déclenche une réaction. Les placeholders ne sont lus qu'à l'arrivée, pour une commande et pour l'alerte (une fois par `alerte.verification-ticks`). Un joueur immobile ne coûte rien au regard du corps de secours. Les paquets d'un joueur partent ensemble ; tout ce qui a été envoyé est détruit au départ du joueur, au changement de monde, à la réapparition, au retrait du Jake et à l'arrêt du plugin. Avec les mondes en parallèle de DivineMC, tout passe par le fil principal. `/shislandjake stats` donne la durée des tâches sur la dernière minute.
 
-Remplace IslandNPC : au premier démarrage, les PNJ de `plugins/IslandNPC/database.db` sont repris (type, visibilité, monde, position). Les anciennes commandes `/islandnpc`, `/isnpc` et leurs sous-commandes `location`, `visibility`, `mob` restent acceptées.
-
-Utilisé sur : **Opale**.
-
 ## Dépendances
 
-Requises : `SuperiorSkyblock2`, `FancyNpcs` (corps de secours), `packetevents` (textes, bulles, zone cliquable).
-Facultatives : `BlockDisplayCreator` (corps « modèle » ; sans lui, le corps de secours), `PlaceholderAPI` (alerte, conditions, placeholders), `HeadDatabase` (tête de Jake `hdb-<id>` dans les menus).
+- Obligatoires : `SuperiorSkyblock2`, `FancyNpcs` (corps de secours), `packetevents` (textes, bulles, zone cliquable)
+- Optionnelles : `BlockDisplayCreator` (corps « modèle » ; sans lui, le corps de secours), `PlaceholderAPI` (alerte, conditions, placeholders), `HeadDatabase` (tête de Jake `hdb-<id>` dans les menus)
 
 ## Commandes
 
-| Commande | Permission | Effet |
-|---|---|---|
-| `/jake` (`/jack`, `/islandnpc`, `/isnpc`, `/is jake`, `/is npc`) | `shislandjake.use` (tous) | La commande `jake-sans-argument.commande`, ou les réglages de Jake si elle est vide |
-| `/jake reglages [origine]` | `shislandjake.use` (tous) | Réglages de Jake |
-| `/jake <autre chose>` | | La commande `jake-argument-inconnu.commande` (`{arguments}` = ce que le joueur a tapé), ou la liste des commandes si elle est vide |
-| `/jake deplacer` | `shislandjake.deplacer` (tous) | Clic sur un bloc de son île pour y placer Jake |
-| `/jake visibilite` | `shislandjake.visibilite` (tous) | Cache ou montre Jake |
-| `/jake type [apparence]` | `shislandjake.use` + droits de l'apparence | Choix de l'apparence |
-| `/jake discret` | `shislandjake.use` (tous) | Jake discret pour soi, ou qui parle de nouveau |
-| `/shislandjake reload` | `shislandjake.admin.reload` | Recharge `config.yml` (réactions comprises) et `messages.yml` ; un fichier invalide est refusé et nommé |
-| `/shislandjake info [joueur]` | `shislandjake.admin.info` | Nombre de Jake, ou le Jake de l'île d'un joueur (et ce qui le dessine) |
-| `/shislandjake delete [joueur]` | `shislandjake.admin.delete` | Retire le Jake de l'île où l'on est (ou d'un joueur) ; il revient au prochain `/jake` |
-| `/shislandjake import` | `shislandjake.admin.import` | Reprend les PNJ d'IslandNPC des îles sans Jake |
-| `/shislandjake stats` | `shislandjake.admin.stats` | Durée des tâches de Jake sur la dernière minute (suivi, regard, réactions, bulles ; le temps des réactions d'approche et des scènes est compté aussi dans « suivi ») |
-| `/shislandjake react <joueur> <réaction> [texte]` | `shislandjake.admin.react` | Joue une réaction pour ce joueur ; le texte remplace la réplique. Ne répond rien, qu'elle joue ou soit abandonnée |
-| `/shislandjake say <joueur> <texte>` | `shislandjake.admin.say` | Jake dit ce texte dans une bulle, à ce joueur seul |
+| Commande | Alias | Description | Permission |
+|---|---|---|---|
+| `/jake` | `/jack`, `/islandnpc`, `/isnpc`, `/is jake`, `/is npc` | La commande `jake-sans-argument.commande`, ou les réglages de Jake si elle est vide. | `shislandjake.use` |
+| `/jake reglages [origine]` | — | Réglages de Jake. | `shislandjake.use` |
+| `/jake <autre chose>` | — | La commande `jake-argument-inconnu.commande` (`{arguments}` = ce que le joueur a tapé), ou la liste des commandes si elle est vide. | — |
+| `/jake deplacer` | — | Clic sur un bloc de son île pour y placer Jake. | `shislandjake.deplacer` |
+| `/jake visibilite` | — | Cache ou montre Jake. | `shislandjake.visibilite` |
+| `/jake type [apparence]` | — | Choix de l'apparence. | `shislandjake.use` et les droits de l'apparence |
+| `/jake discret` | — | Jake discret pour soi, ou qui parle de nouveau. | `shislandjake.use` |
+| `/shislandjake reload` | — | Recharge `config.yml` (réactions comprises) et `messages.yml` ; un fichier invalide est refusé et nommé. | `shislandjake.admin.reload` |
+| `/shislandjake info [joueur]` | — | Nombre de Jake, ou le Jake de l'île d'un joueur (et ce qui le dessine). | `shislandjake.admin.info` |
+| `/shislandjake delete [joueur]` | — | Retire le Jake de l'île où l'on est (ou d'un joueur) ; il revient au prochain `/jake`. | `shislandjake.admin.delete` |
+| `/shislandjake stats` | — | Durée des tâches de Jake sur la dernière minute (suivi, regard, réactions, bulles ; le temps des réactions d'approche et des scènes est compté aussi dans « suivi »). | `shislandjake.admin.stats` |
+| `/shislandjake react <joueur> <réaction> [texte]` | — | Joue une réaction pour ce joueur ; le texte remplace la réplique. Ne répond rien, qu'elle joue ou soit abandonnée. | `shislandjake.admin.react` |
+| `/shislandjake say <joueur> <texte>` | — | Jake dit ce texte dans une bulle, à ce joueur seul. | `shislandjake.admin.say` |
+
+Les alias de `/jake` valent pour toutes ses sous-commandes. Derrière `/jake`, les formes `location`, `visibility` et `mob` sont aussi acceptées, ainsi que les sous-commandes d'administration `reload`, `about`, `delete` et `info` (par exemple `/islandnpc reload`).
 
 Le texte donné à `react` ou `say` est pris tel quel (l'appelant lit ses placeholders) ; seuls `{joueur}`, `{nom}` et `{chef}` y sont remplacés. Les répliques de `messages.yml` passent une fois par PlaceholderAPI, avant ces jetons : ce qui vient d'un joueur n'est jamais relu.
 
-`shislandjake.admin` donne toutes les sous-commandes de `/shislandjake`, `shislandjake.bypass` (cliquer sur le Jake de n'importe quelle île) et `shislandjake.type.*`. Les droits des apparences sont `op` par défaut : les joueurs les reçoivent par leur groupe. `shislandjake.personnages` est le droit d'usage de `apparences.permission-usage`, donné aux grades VIP et plus.
+## Permissions
+
+| Permission | Description | Par défaut |
+|---|---|---|
+| `shislandjake.use` | Ouvrir Jake et ses réglages (`/jake`, `/is jake`), choisir son apparence, rendre Jake discret. | `true` |
+| `shislandjake.deplacer` | Déplacer Jake sur son île (`/jake deplacer`). | `true` |
+| `shislandjake.visibilite` | Cacher ou montrer Jake (`/jake visibilite`). | `true` |
+| `shislandjake.type.*` | Toutes les apparences de la configuration par défaut (parent des six suivantes). | `op` |
+| `shislandjake.type.villager` | Jake en villageois. | `op` |
+| `shislandjake.type.evoker` | Jake en évocateur. | `op` |
+| `shislandjake.type.pillager` | Jake en pillard. | `op` |
+| `shislandjake.type.vindicator` | Jake en vindicateur. | `op` |
+| `shislandjake.type.wandering_trader` | Jake en marchand ambulant. | `op` |
+| `shislandjake.type.witch` | Jake en sorcière (Jakie). | `op` |
+| `shislandjake.personnages` | Utiliser les apparences obtenues (`apparences.permission-usage`), donné aux grades VIP et plus. | `op` |
+| `shislandjake.bypass` | Cliquer sur le Jake de n'importe quelle île. | `op` |
+| `shislandjake.admin` | Toutes les sous-commandes de `/shislandjake`, `shislandjake.bypass` et `shislandjake.type.*` (parent des six suivantes). | `op` |
+| `shislandjake.admin.reload` | `/shislandjake reload`. | `op` |
+| `shislandjake.admin.info` | `/shislandjake info`. | `op` |
+| `shislandjake.admin.delete` | `/shislandjake delete`. | `op` |
+| `shislandjake.admin.stats` | `/shislandjake stats`. | `op` |
+| `shislandjake.admin.react` | `/shislandjake react`. | `op` |
+| `shislandjake.admin.say` | `/shislandjake say`. | `op` |
+
+Les droits des apparences sont `op` par défaut : les joueurs les reçoivent par leur groupe.
 
 ## Placeholders
 
@@ -109,7 +134,7 @@ Le texte donné à `react` ou `say` est pris tel quel (l'appelant lit ses placeh
 
 ## Configuration
 
-Cliquez sur un fichier pour l'ouvrir (valeurs d'exemple) :
+Fichiers par défaut, avec des valeurs d'exemple. Cliquez sur un fichier pour l'ouvrir :
 
 <pre>
 plugins/SHIslandJake/
