@@ -28,7 +28,7 @@ final class JakeCommands {
     private static final Set<String> MENU = Set.of("menu", "reglages", "réglages", "settings");
     private static final Set<String> DISCREET = Set.of("discret", "discreet");
     private static final List<String> ADMIN = List.of("reload", "info", "delete", "stats", "react", "say");
-    /** Anciennes sous-commandes d'administration de /islandnpc. */
+    /** Sous-commandes d'administration aussi acceptées derrière /jake. */
     private static final Set<String> OLD_ADMIN = Set.of("reload", "about", "delete", "info");
 
     private final SHIslandJake plugin;

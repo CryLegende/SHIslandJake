@@ -84,7 +84,7 @@ Le plugin garde lui-même ses Jake (`jakes.yml`) ; ils ne sont dessinés que là
 
 | Commande | Alias | Description | Permission |
 |---|---|---|---|
-| `/jake` | `/jack`, `/islandnpc`, `/isnpc`, `/is jake`, `/is npc` | La commande `jake-sans-argument.commande`, ou les réglages de Jake si elle est vide. | `shislandjake.use` |
+| `/jake` | `/jack`, `/is jake`, `/is npc` | La commande `jake-sans-argument.commande`, ou les réglages de Jake si elle est vide. | `shislandjake.use` |
 | `/jake reglages [origine]` | — | Réglages de Jake. | `shislandjake.use` |
 | `/jake <autre chose>` | — | La commande `jake-argument-inconnu.commande` (`{arguments}` = ce que le joueur a tapé), ou la liste des commandes si elle est vide. | — |
 | `/jake deplacer` | — | Clic sur un bloc de son île pour y placer Jake. | `shislandjake.deplacer` |
@@ -98,7 +98,7 @@ Le plugin garde lui-même ses Jake (`jakes.yml`) ; ils ne sont dessinés que là
 | `/shislandjake react <joueur> <réaction> [texte]` | — | Joue une réaction pour ce joueur ; le texte remplace la réplique. Ne répond rien, qu'elle joue ou soit abandonnée. | `shislandjake.admin.react` |
 | `/shislandjake say <joueur> <texte>` | — | Jake dit ce texte dans une bulle, à ce joueur seul. | `shislandjake.admin.say` |
 
-Les alias de `/jake` valent pour toutes ses sous-commandes. Derrière `/jake`, les formes `location`, `visibility` et `mob` sont aussi acceptées, ainsi que les sous-commandes d'administration `reload`, `about`, `delete` et `info` (par exemple `/islandnpc reload`).
+Les alias de `/jake` valent pour toutes ses sous-commandes. Derrière `/jake`, les formes `location`, `visibility` et `mob` sont aussi acceptées, ainsi que les sous-commandes d'administration `reload`, `about`, `delete` et `info` (par exemple `/jake reload`).
 
 Le texte donné à `react` ou `say` est pris tel quel (l'appelant lit ses placeholders) ; seuls `{joueur}`, `{nom}` et `{chef}` y sont remplacés. Les répliques de `messages.yml` passent une fois par PlaceholderAPI, avant ces jetons : ce qui vient d'un joueur n'est jamais relu.
 

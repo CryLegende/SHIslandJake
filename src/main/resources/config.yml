@@ -34,7 +34,7 @@
 #  réagir Jake depuis un autre plugin, faire passer toutes les îles à un autre
 #  personnage) : LISEZ-MOI.txt, posé à côté de ce fichier.
 #
-#  Commandes joueur (alias /jack, /islandnpc, /isnpc, et /is jake, /is npc)
+#  Commandes joueur (alias /jack, et /is jake, /is npc)
 #    /jake                      ouvre les réglages de Jake (ou lance jake-sans-argument.commande)
 #    /jake reglages [origine]   ouvre les réglages de Jake
 #    /jake deplacer             clic sur un bloc de son île pour y placer Jake

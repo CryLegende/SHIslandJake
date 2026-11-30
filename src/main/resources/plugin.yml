@@ -19,8 +19,6 @@ commands:
     usage: /<command> [reglages|deplacer|visibilite|type|discret]
     aliases:
       - jack
-      - islandnpc
-      - isnpc
   shislandjake:
     description: Administration de SHIslandJake.
     usage: /<command> <reload|info|delete|stats|react|say>
