@@ -30,9 +30,6 @@
 #  « y devient insécable à l'affichage : les fichiers gardent des espaces
 #  normales.
 #
-#  Au premier démarrage, les PNJ d'IslandNPC (plugins/IslandNPC/database.db)
-#  sont repris : position, type et visibilité de chaque île.
-#
 #  Guide du staff (ajouter un personnage, une réaction ou une réplique, faire
 #  réagir Jake depuis un autre plugin, faire passer toutes les îles à un autre
 #  personnage) : LISEZ-MOI.txt, posé à côté de ce fichier.
@@ -55,8 +52,6 @@
 #    /shislandjake delete [joueur]  retire le Jake de l'île où l'on se trouve (ou
 #                                   de l'île du joueur) ; il revient à sa place de
 #                                   départ au prochain /jake d'un membre
-#    /shislandjake import           reprend les PNJ d'IslandNPC des îles qui
-#                                   n'ont pas encore de Jake
 #    /shislandjake stats            durée des tâches de Jake sur la dernière minute
 #                                   (le temps des réactions d'approche et des scènes
 #                                   d'ambiance est compté aussi dans « suivi » ; « vie »
@@ -81,7 +76,7 @@
 #                                 donné aux grades VIP et plus (op)
 #    shislandjake.bypass          cliquer sur le Jake de n'importe quelle île (op)
 #    shislandjake.admin           toutes les sous-commandes de /shislandjake, bypass, type.* (op)
-#    shislandjake.admin.<sous-commande>   reload, info, delete, import, stats, react, say
+#    shislandjake.admin.<sous-commande>   reload, info, delete, stats, react, say
 #
 #  Placeholders
 #    %shislandjake_type%          apparence du Jake de l'île du joueur (VILLAGER...)

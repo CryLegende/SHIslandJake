@@ -27,9 +27,9 @@ final class JakeCommands {
     private static final Set<String> TYPE = Set.of("type", "mob", "apparence");
     private static final Set<String> MENU = Set.of("menu", "reglages", "réglages", "settings");
     private static final Set<String> DISCREET = Set.of("discret", "discreet");
-    private static final List<String> ADMIN = List.of("reload", "info", "delete", "import", "stats", "react", "say");
+    private static final List<String> ADMIN = List.of("reload", "info", "delete", "stats", "react", "say");
     /** Anciennes sous-commandes d'administration de /islandnpc. */
-    private static final Set<String> OLD_ADMIN = Set.of("reload", "about", "delete", "import", "info");
+    private static final Set<String> OLD_ADMIN = Set.of("reload", "about", "delete", "info");
 
     private final SHIslandJake plugin;
 
@@ -341,7 +341,6 @@ final class JakeCommands {
             case "reload" -> plugin.reload(sender);
             case "info" -> info(sender, args);
             case "delete" -> delete(sender, args);
-            case "import" -> plugin.importIslandNpc(sender);
             case "stats" -> stats(sender);
             case "react" -> react(sender, args);
             case "say" -> say(sender, args);

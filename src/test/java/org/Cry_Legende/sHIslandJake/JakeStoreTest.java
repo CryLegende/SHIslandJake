@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class JakeStoreTest {
 
-    /** jakes.yml tel que l'écrit la 1.4.1 : VILLAGER, WITCH, et une apparence qui n'existe plus. */
+    /** jakes.yml tel qu'il existe en production : VILLAGER, WITCH, une apparence qui n'existe plus, et une ligne de haut niveau avant « iles: ». */
     private static final String FICHIER_141 = """
             # SHIslandJake : le Jake de chaque île (identifiant SuperiorSkyblock2).
             # position : x y z yaw pitch. Fichier réécrit par le plugin.
@@ -39,7 +39,7 @@ class JakeStoreTest {
             """;
 
     @Test
-    void allerRetourDuFormat141(@TempDir Path dossier) throws Exception {
+    void allerRetourDuFichierDeProduction(@TempDir Path dossier) throws Exception {
         Files.writeString(dossier.resolve("jakes.yml"), FICHIER_141, StandardCharsets.UTF_8);
         JakeStore store = new JakeStore(dossier.toFile(), Logger.getLogger("essai"));
         List<JakeData> lus = store.load().jakes();
@@ -50,20 +50,30 @@ class JakeStoreTest {
         assertEquals(90f, lus.get(1).yaw());
         // une apparence inconnue de la configuration est gardée telle quelle : rien n'est perdu
         assertEquals("ZOMBIE_HORSE", lus.get(2).type());
-        assertTrue(store.importMarker().contains("4121"));
 
-        // réécrit par la 2.0 puis relu : identique
+        // réécrit puis relu : identique, sans la ligne de haut niveau du fichier d'origine
         JakeRegistry registry = new JakeRegistry();
         lus.forEach(d -> registry.add(new Jake(d)));
-        store.saveNow(registry);
+        store.markDirty();
         store.close(registry);
         String ecrit = Files.readString(dossier.resolve("jakes.yml"), StandardCharsets.UTF_8);
         assertTrue(ecrit.contains("type: WITCH"));
+        assertFalse(ecrit.contains("repris"));
         JakeStore relu = new JakeStore(dossier.toFile(), Logger.getLogger("essai"));
         List<JakeData> encore = relu.load().jakes();
         assertEquals(3, encore.size());
         assertTrue(encore.containsAll(lus), encore.toString());
-        assertEquals(store.importMarker(), relu.importMarker());
+    }
+
+    @Test
+    void ligneDeHautNiveauInconnueLueParLaVoieRapide(@TempDir Path dossier) throws Exception {
+        // la ligne « import-islandnpc » de jakes.yml en production est ignorée : pas de repli sur le lecteur YAML
+        JakeStore store = new JakeStore(dossier.toFile(), Logger.getLogger("essai"));
+        JakeStore.Loaded rapide = store.readLines(FICHIER_141.lines().toList());
+        assertTrue(rapide != null);
+        assertEquals(3, rapide.jakes().size());
+        // une ligne qui n'a pas la forme « clé: valeur » renvoie au lecteur YAML
+        assertTrue(store.readLines(List.of("- liste", "iles:")) == null);
     }
 
     @Test

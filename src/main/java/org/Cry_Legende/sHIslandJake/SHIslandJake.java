@@ -15,9 +15,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.List;
 import java.util.logging.Level;
 
 public final class SHIslandJake extends JavaPlugin {
@@ -99,16 +96,6 @@ public final class SHIslandJake extends JavaPlugin {
         reactions = new Reactions(this);
         moves = new MoveSessions(this);
         commands = new JakeCommands(this);
-
-        if (store.importMarker() == null) {
-            IslandNpcImport source = new IslandNpcImport(getDataFolder().getParentFile(), getDataFolder(), getLogger());
-            if (source.available()) {
-                runImport(source, null);
-            } else {
-                store.setImportMarker("aucune base IslandNPC au premier démarrage");
-                store.saveNow(registry);
-            }
-        }
 
         getServer().getPluginManager().registerEvents(new JakeListener(this), this);
         PluginCommand jake = getCommand("jake");
@@ -244,54 +231,6 @@ public final class SHIslandJake extends JavaPlugin {
             throw new FichiersConfig.FichierInvalide("messages.yml", e);
         }
         return yaml;
-    }
-
-    //IMPORT----------
-
-    /** /shislandjake import : reprend les PNJ d'IslandNPC des îles qui n'ont pas encore de Jake. */
-    void importIslandNpc(CommandSender sender) {
-        IslandNpcImport source = new IslandNpcImport(getDataFolder().getParentFile(), getDataFolder(), getLogger());
-        if (!source.available()) {
-            messages.send(sender, "import-absent");
-            return;
-        }
-        runImport(source, sender);
-    }
-
-    private void runImport(IslandNpcImport source, CommandSender sender) {
-        List<IslandNpcImport.Row> rows;
-        try {
-            rows = source.read(settings.defaultType);
-        } catch (Exception e) {
-            getLogger().log(Level.SEVERE, "Lecture de la base IslandNPC impossible", e);
-            if (sender != null) {
-                messages.send(sender, "import-erreur");
-            }
-            return;
-        }
-        int imported = 0;
-        int present = 0;
-        for (IslandNpcImport.Row row : rows) {
-            if (registry.get(row.island()) != null) {
-                present++;
-                continue;
-            }
-            manager.add(new JakeData(row.island(), row.world(), row.x(), row.y(), row.z(), settings.yaw,
-                    settings.pitch, settings.remplacements.appliquer(row.type()), row.visible()));
-            imported++;
-        }
-        String when = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"));
-        store.setImportMarker(when + " : " + imported + " repris, " + present + " déjà présents");
-        store.saveNow(registry);
-        getLogger().info("Import IslandNPC : " + imported + " Jake repris, " + present + " îles avaient déjà le leur.");
-        if (sender != null) {
-            messages.send(sender, "import", "importes", String.valueOf(imported), "presents", String.valueOf(present));
-        }
-        if (tracker != null && imported > 0) {
-            for (Player player : Bukkit.getOnlinePlayers()) {
-                tracker.refreshSoon(player);
-            }
-        }
     }
 
     //OUTILS----------

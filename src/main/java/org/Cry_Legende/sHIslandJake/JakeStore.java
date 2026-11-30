@@ -29,7 +29,7 @@ import java.util.logging.Logger;
 final class JakeStore {
 
     /** Contenu lu au démarrage. */
-    record Loaded(List<JakeData> jakes, String importMarker) {
+    record Loaded(List<JakeData> jakes) {
     }
 
     private final File file;
@@ -39,21 +39,11 @@ final class JakeStore {
         thread.setDaemon(true);
         return thread;
     });
-    private volatile String importMarker;
     private boolean dirty;
 
     JakeStore(File folder, Logger log) {
         this.file = new File(folder, "jakes.yml");
         this.log = log;
-    }
-
-    String importMarker() {
-        return importMarker;
-    }
-
-    void setImportMarker(String marker) {
-        this.importMarker = marker;
-        dirty = true;
     }
 
     /**
@@ -62,20 +52,19 @@ final class JakeStore {
      */
     Loaded load() throws IOException, InvalidConfigurationException {
         if (!file.exists()) {
-            return new Loaded(new ArrayList<>(), null);
+            return new Loaded(new ArrayList<>());
         }
         List<String> lines = Files.readAllLines(file.toPath(), StandardCharsets.UTF_8);
         Loaded loaded = readLines(lines);
         if (loaded == null) {
             loaded = readYaml(String.join("\n", lines));
         }
-        importMarker = loaded.importMarker();
         return loaded;
     }
 
-    private Loaded readLines(List<String> lines) {
+    /** Rend null si le fichier n'a pas la forme écrite par le plugin. */
+    Loaded readLines(List<String> lines) {
         List<JakeData> jakes = new ArrayList<>();
-        String marker = null;
         String island = null;
         Map<String, String> entry = new HashMap<>();
         int invalid = 0;
@@ -85,10 +74,11 @@ final class JakeStore {
                 continue;
             }
             if (!inIslands) {
-                if (raw.startsWith("import-islandnpc: ")) {
-                    marker = unquote(raw.substring("import-islandnpc: ".length()));
-                } else if (raw.equals("iles:")) {
+                if (raw.equals("iles:")) {
                     inIslands = true;
+                } else if (!raw.startsWith(" ") && raw.indexOf(": ") > 0) {
+                    // une ligne « clé: valeur » de haut niveau avant « iles: » (écrite par une autre version) est ignorée
+                    continue;
                 } else {
                     return null;
                 }
@@ -109,7 +99,7 @@ final class JakeStore {
             invalid++;
         }
         warnInvalid(invalid);
-        return new Loaded(jakes, marker);
+        return new Loaded(jakes);
     }
 
     /** Ajoute l'entrée ; faux si elle est illisible. */
@@ -140,7 +130,7 @@ final class JakeStore {
             }
         }
         warnInvalid(invalid);
-        return new Loaded(jakes, yaml.getString("import-islandnpc"));
+        return new Loaded(jakes);
     }
 
     private void warnInvalid(int invalid) {
@@ -191,8 +181,7 @@ final class JakeStore {
         }
         dirty = false;
         List<JakeData> snapshot = registry.snapshot();
-        String marker = importMarker;
-        writer.execute(() -> write(render(snapshot, marker)));
+        writer.execute(() -> write(render(snapshot)));
     }
 
     /** Arrêt du plugin : dernière écriture, attendue. */
@@ -208,25 +197,10 @@ final class JakeStore {
         }
     }
 
-    /** Écriture immédiate, attendue (après l'import). */
-    void saveNow(JakeRegistry registry) {
-        dirty = false;
-        List<JakeData> snapshot = registry.snapshot();
-        String marker = importMarker;
-        try {
-            writer.submit(() -> write(render(snapshot, marker))).get(20, TimeUnit.SECONDS);
-        } catch (Exception e) {
-            log.log(Level.SEVERE, "Écriture de jakes.yml impossible", e);
-        }
-    }
-
-    private static String render(List<JakeData> jakes, String marker) {
+    private static String render(List<JakeData> jakes) {
         StringBuilder out = new StringBuilder(jakes.size() * 160 + 256);
         out.append("# SHIslandJake : le Jake de chaque île (identifiant SuperiorSkyblock2).\n");
         out.append("# position : x y z yaw pitch. Fichier réécrit par le plugin.\n");
-        if (marker != null) {
-            out.append("import-islandnpc: '").append(marker.replace("'", "''")).append("'\n");
-        }
         out.append("iles:\n");
         for (JakeData d : jakes) {
             out.append("  ").append(d.island()).append(":\n");
