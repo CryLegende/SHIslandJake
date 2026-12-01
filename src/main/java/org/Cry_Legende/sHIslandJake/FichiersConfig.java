@@ -2,6 +2,7 @@ package org.Cry_Legende.sHIslandJake;
 
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
 import java.io.IOException;
@@ -25,6 +26,21 @@ final class FichiersConfig {
     }
 
     private FichiersConfig() {
+    }
+
+    /**
+     * Fichier de réglages du plugin : créé depuis le jar s'il manque et complété par les options que le jar a en plus
+     * (jamais dans les sections de contenu), avec les valeurs du jar par défaut.
+     */
+    static YamlConfiguration charger(JavaPlugin plugin, String nom, String... contenus) throws FichierInvalide {
+        try {
+            return FichierConfig.charger(plugin, nom, contenus);
+        } catch (InvalidConfigurationException e) {
+            // l'erreur d'origine : le nom du fichier est déjà donné par FichierInvalide
+            throw new FichierInvalide(nom, e.getCause() != null ? e.getCause() : e);
+        } catch (IOException e) {
+            throw new FichierInvalide(nom, e);
+        }
     }
 
     static YamlConfiguration lire(File dossier, String nom) throws FichierInvalide {

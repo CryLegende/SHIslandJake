@@ -12,7 +12,6 @@ import org.bukkit.scheduler.BukkitTask;
 
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
@@ -317,7 +316,10 @@ final class Reactions {
             return false;
         }
         // nom vérifié à la lecture de la configuration
-        Particle particle = particules.computeIfAbsent(r.particule(), name -> Particle.valueOf(name.toUpperCase(Locale.ROOT)));
+        Particle particle = particules.computeIfAbsent(r.particule(), name -> NomsJeu.particule(name, null, null));
+        if (particle == null) {
+            return false;
+        }
         ReglagesReactions s = plugin.settings().reactions;
         JakeData d = jake.data();
         double hauteur = Math.max(0.3, jake.hauteurTexte() * s.particulesHauteur);

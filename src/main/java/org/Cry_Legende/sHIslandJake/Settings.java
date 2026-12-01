@@ -369,13 +369,10 @@ public final class Settings {
         soundRefusal = c.getString("sons.refus", "");
     }
 
-    /** Particule connue du serveur, qui se montre sans données (couleur, bloc...). */
+    /** Particule connue du serveur (identifiant du jeu ou ancien nom), qui se montre sans données (couleur, bloc...). */
     static boolean particuleValide(String name) {
-        try {
-            return Particle.valueOf(name.toUpperCase(Locale.ROOT)).getDataType() == Void.class;
-        } catch (IllegalArgumentException e) {
-            return false;
-        }
+        Particle particle = NomsJeu.particule(name, null, null);
+        return particle != null && particle.getDataType() == Void.class;
     }
 
     /** Durée d'une animation d'un modèle selon la configuration (ambiance.durees, sinon duree-defaut-secondes), en ticks. */
@@ -483,13 +480,9 @@ public final class Settings {
 
     /** Type d'entité que FancyNpcs sait dessiner sans skin ; null s'il est inconnu. */
     static EntityType entityType(String name, Logger log, String where) {
-        try {
-            EntityType type = EntityType.valueOf(name.trim().toUpperCase(Locale.ROOT));
-            if (type != EntityType.PLAYER && type != EntityType.UNKNOWN && type.isAlive()) {
-                return type;
-            }
-        } catch (IllegalArgumentException ignored) {
-            // signalé ci-dessous
+        EntityType type = NomsJeu.entite(name, null, null);
+        if (type != null && type != EntityType.PLAYER && type != EntityType.UNKNOWN && type.isAlive()) {
+            return type;
         }
         if (log != null) {
             log.warning(where + " : type « " + name + " » inconnu ou non vivant, ignoré.");

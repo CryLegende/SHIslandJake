@@ -12,9 +12,6 @@ import org.bukkit.scheduler.BukkitTask;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.logging.Level;
 
 public final class SHIslandJake extends JavaPlugin {
@@ -22,6 +19,11 @@ public final class SHIslandJake extends JavaPlugin {
     private static final long SAVE_TICKS = 100L;
     private static final long CLEAN_TICKS = 6000L;
     private static final long ENGINE_TICKS = 600L;
+    /** Sections de config.yml dont les clés sont des entrées : jamais complétées depuis le jar. */
+    private static final String[] CONTENUS_CONFIG = {"reactions", "types", "ambiance.durees",
+            "apparences.remplacements", "menu.principal.retours"};
+    /** Sections de messages.yml dont les clés sont des entrées : répliques par caractère, textes par apparence. */
+    private static final String[] CONTENUS_MESSAGES = {"repliques", "types"};
 
     private volatile Settings settings;
     private volatile Messages messages;
@@ -55,7 +57,7 @@ public final class SHIslandJake extends JavaPlugin {
         }
         poserGuide();
         try {
-            settings = new Settings(FichiersConfig.lire(getDataFolder(), "config.yml"), getLogger());
+            settings = new Settings(readConfig(), getLogger());
             messages = new Messages(readMessages());
         } catch (FichiersConfig.FichierInvalide e) {
             getLogger().log(Level.SEVERE, "Configuration illisible, SHIslandJake s'arrête : " + e.getMessage());
@@ -196,7 +198,7 @@ public final class SHIslandJake extends JavaPlugin {
         Settings newSettings;
         Messages newMessages;
         try {
-            newSettings = new Settings(FichiersConfig.lire(getDataFolder(), "config.yml"), getLogger());
+            newSettings = new Settings(readConfig(), getLogger());
             newMessages = new Messages(readMessages());
         } catch (FichiersConfig.FichierInvalide e) {
             getLogger().warning(e.fichier() + " invalide, rechargement annulé : " + e.getCause().getMessage());
@@ -221,16 +223,19 @@ public final class SHIslandJake extends JavaPlugin {
         messages.send(sender, "recharge", "reactions", String.valueOf(newSettings.reactions.toutes().size()));
     }
 
-    private YamlConfiguration readMessages() throws FichiersConfig.FichierInvalide {
-        YamlConfiguration yaml = FichiersConfig.lire(getDataFolder(), "messages.yml");
-        try (InputStream in = getResource("messages.yml")) {
-            if (in != null) {
-                yaml.setDefaults(YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8)));
-            }
-        } catch (IOException e) {
-            throw new FichiersConfig.FichierInvalide("messages.yml", e);
-        }
+    /**
+     * config.yml, complété par les options nouvelles du jar. Settings donne lui-même la valeur d'une option absente :
+     * aucune valeur du jar n'entre en douce dans une réaction ou une apparence du serveur.
+     */
+    private YamlConfiguration readConfig() throws FichiersConfig.FichierInvalide {
+        YamlConfiguration yaml = FichiersConfig.charger(this, "config.yml", CONTENUS_CONFIG);
+        yaml.setDefaults(new YamlConfiguration());
         return yaml;
+    }
+
+    /** messages.yml, complété par les textes nouveaux du jar ; le jar sert de valeurs par défaut. */
+    private YamlConfiguration readMessages() throws FichiersConfig.FichierInvalide {
+        return FichiersConfig.charger(this, "messages.yml", CONTENUS_MESSAGES);
     }
 
     //OUTILS----------

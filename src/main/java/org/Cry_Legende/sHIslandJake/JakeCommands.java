@@ -417,7 +417,7 @@ final class JakeCommands {
         }
         Settings.Apparence a = jake.dessinee();
         return plugin.messages().text(a != null && a.estModele() ? "corps.modele" : "corps.mob",
-                "apparence", a == null ? "?" : a.id());
+                "apparence", a == null ? plugin.messages().text("corps.inconnue") : a.id());
     }
 
     /** Coût des tâches de Jake sur la dernière minute. */
@@ -433,7 +433,7 @@ final class JakeCommands {
             plugin.messages().send(sender, "stats-ligne", "tache", plugin.messages().text("stats." + tache.cle),
                     "passages", String.valueOf(bilan.passages()), "moyenne", micros(bilan.moyenneMicros()),
                     "max", micros(bilan.maxMicros()), "par-tick", micros(parTick),
-                    "par-joueur", joueurs == 0 ? "-" : micros(parTick / joueurs));
+                    "par-joueur", joueurs == 0 ? plugin.messages().text("stats.sans-joueur") : micros(parTick / joueurs));
         }
         plugin.messages().send(sender, "stats-pied", "dessines", String.valueOf(plugin.registry().drawn().size()),
                 "suivis", String.valueOf(plugin.tracker().watchedPlayers()));
@@ -457,7 +457,7 @@ final class JakeCommands {
                 return;
             }
         } else {
-            plugin.messages().send(sender, "utilisation-admin", "commandes", "delete <joueur>");
+            plugin.messages().send(sender, "utilisation-admin", "commandes", plugin.messages().text("sous-commandes.delete"));
             return;
         }
         plugin.manager().delete(island.getUniqueId());

@@ -74,6 +74,7 @@ sous-commandes:
   discret: discret
   react: react <joueur> <réaction> [texte]
   say: say <joueur> <texte>
+  delete: delete <joueur>
 
 # Noms des tâches dans /shislandjake stats.
 stats:
@@ -82,12 +83,16 @@ stats:
   reactions: Réactions
   bulles: Bulles
   vie: Vie de Jake
+  # {par-joueur} quand personne n'est en ligne
+  sans-joueur: '-'
 
 # Ce qui dessine un Jake, dans /shislandjake info <joueur>. {apparence} = apparence dessinée.
 corps:
   aucun: '&7pas dessiné en ce moment'
   modele: '&7modèle &e{apparence}'
   mob: '&7corps de secours &e{apparence}'
+  # {apparence} d'un Jake dessiné sans apparence connue
+  inconnue: '?'
 
 # Texte de %shislandjake_visible% et de {visible} dans info-joueur, et de %shislandjake_discret%.
 placeholders:
