@@ -2,7 +2,8 @@ SHIslandJake, le guide du staff
 ===============================
 
 Ce fichier explique comment tout changer soi-même : ajouter un personnage, changer ce que Jake
-dit, le faire réagir depuis un autre plugin, faire passer toutes les îles à un autre personnage.
+dit, le faire réagir depuis un autre plugin, faire passer toutes les îles à un autre personnage,
+donner un bonus d'île à un personnage.
 Il est réécrit à chaque démarrage, pour suivre la version du plugin : vos changements vont dans
 config.yml et messages.yml, jamais dans ce fichier.
 
@@ -79,9 +80,10 @@ s'écrivent comme les conditions « si » des réactions : un placeholder, un es
 (== != >= <= > <), un espace, une valeur. L'opérateur ~ compare à une expression régulière
 (« %player_world% ~ ^SuperiorWorld »). Elles sont lues pour le joueur quand il ouvre le menu
 et quand il choisit. Un personnage qui s'obtient ne s'utilise qu'avec le droit écrit dans
-« apparences.permission-usage » (shislandjake.personnages, à donner aux grades VIP et plus). Un
-personnage sans « obtention » est à tout le monde. Une apparence déjà
-choisie n'est jamais retirée.
+« apparences.permission-usage » (shislandjake.personnages, à donner aux grades VIP et plus). Une
+ligne « permission-usage » dans le bloc du personnage remplace ce droit pour lui seul ; écrite
+vide (permission-usage: ""), l'obtention suffit, sans grade. Un personnage sans « obtention »
+est à tout le monde. Une apparence déjà choisie n'est jamais retirée.
 
 La ligne « obtention-valeur » est facultative. Avec elle, la carte d'un personnage pas encore
 obtenu montre où en est le joueur (niveau 4 / 10), le 10 étant lu dans la condition.
@@ -173,11 +175,78 @@ L'ancienne n'est plus proposée. L'apparence de secours (apparences.secours) peu
 elle reste dans « types » pour dessiner Jake quand un modèle manque, sans jamais être proposée.
 
 
-5. RECHARGER
+5. DONNER UN BONUS D'ÎLE À UN PERSONNAGE
+-----------------------------------------
+
+Un personnage posé sur une île peut donner un bonus à toute l'île, en pourcentage. Le bonus
+grandit avec le meilleur niveau parmi les membres de l'île (le chef compris, connectés ou non).
+Ajoutez une section « bonus » dans son bloc de config.yml.
+
+  types:
+    ARBRE:
+      ...
+      permission-usage: ""
+      bonus:
+        effet: arbres
+        niveau: "%shjobs_player_level_bucheron%"
+        paliers:
+          10: 5
+          25: 7
+          50: 10
+
+« effet » est le nom du bonus, en minuscules (lettres, chiffres et « - ») : c'est lui qu'un
+autre plugin lit avec le placeholder %shislandjake_bonus_arbres%. Les noms effet, valeur,
+joueur et niveau sont déjà pris. « niveau » est le placeholder du niveau d'un joueur ; il est lu
+pour chaque membre de l'île, et le meilleur compte. Sous « paliers », chaque ligne donne un
+niveau minimum puis le bonus en % (7.5 est permis). Le plus haut palier atteint donne le bonus.
+Sous le premier palier, le bonus est en pause (0) et le personnage reste posé.
+
+Dans messages.yml, sous types.ARBRE, trois lignes de plus.
+
+  types:
+    ARBRE:
+      bonus-texte: 'Les arbres de l''île poussent plus vite'
+      bonus-metier: Bûcheron
+      bonus-replique: 'Je veille sur vos arbres, {joueur} !'
+
+« bonus-texte » dit ce que fait le bonus, sur la carte du menu Apparence et dans le message de
+la pose (45 caractères au plus pour tenir sur une ligne du chat). « bonus-metier » est le
+métier écrit sur la carte quand le bonus est en pause (« aucun membre Bûcheron niv. 10 »).
+« bonus-replique » est ce que Jake dit dans sa bulle quand on le pose ; la réaction jouée avec
+elle est « bonus.reaction » de config.yml.
+
+Pour que la carte montre le bonus, ses lignes dans messages.yml (menu.types.type.actuel,
+disponible, non-obtenue, reserve) doivent contenir la ligne '{bonus}'. Elle se déplie en
+lignes : ce que fait le bonus, ses paliers, et ce qu'il donne à l'île du joueur (ou donnerait,
+pour un personnage qui n'est pas posé). Leur forme est dans menu.types.bonus.
+
+Le bonus de chaque île est gardé en mémoire. Il est recalculé quand le personnage change, quand
+un membre entre, part ou est exclu, quand le chef change, quand un membre se connecte, toutes
+les « bonus.relecture-minutes », au démarrage et à /shislandjake reload. Quand il change, les
+commandes de « bonus.commandes-changement » partent (par exemple pour qu'un autre plugin relise
+le bonus), et les membres connectés reçoivent le message bonus-change ou bonus-pause. Au
+démarrage, les commandes de « bonus.commandes-pret » partent une fois, quand toutes les îles
+sont calculées.
+
+Les placeholders, pour l'île d'un joueur, connecté ou non :
+
+  %shislandjake_bonus_<effet>%        le bonus en % de l'île pour cet effet (5, 7.5, 0)
+  %shislandjake_bonus_<effet>_texte%  sa forme de messages.yml (placeholders.bonus-texte), vide à 0
+  %shislandjake_bonus_effet%          l'effet du personnage posé
+  %shislandjake_bonus_valeur%         son bonus en %
+  %shislandjake_bonus_joueur%         le membre au meilleur niveau
+  %shislandjake_bonus_niveau%         son niveau
+
+/shislandjake info <joueur> refait le calcul de l'île de ce joueur et le montre : le personnage,
+l'effet, le membre retenu, son niveau et le bonus.
+
+
+6. RECHARGER
 ------------
 
   /shislandjake reload        relit config.yml et messages.yml.
   /bdc reload                 relit tous les modèles ; obligatoire pour un nouveau fichier.
   /bdc reload <modèle>        relit le fichier d'un modèle déjà connu après un changement.
-  /shislandjake info <joueur> montre le Jake de l'île d'un joueur et ce qui le dessine.
+  /shislandjake info <joueur> montre le Jake de l'île d'un joueur, ce qui le dessine et son
+                              bonus d'île.
   /shislandjake stats         montre ce que Jake coûte au serveur sur la dernière minute.

@@ -2,6 +2,10 @@ package org.Cry_Legende.sHIslandJake;
 
 import com.bgsoftware.superiorskyblock.api.events.IslandCreateEvent;
 import com.bgsoftware.superiorskyblock.api.events.IslandDisbandEvent;
+import com.bgsoftware.superiorskyblock.api.events.IslandJoinEvent;
+import com.bgsoftware.superiorskyblock.api.events.IslandKickEvent;
+import com.bgsoftware.superiorskyblock.api.events.IslandQuitEvent;
+import com.bgsoftware.superiorskyblock.api.events.IslandTransferEvent;
 import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.destroystokyo.paper.event.player.PlayerUseUnknownEntityEvent;
 import io.papermc.paper.event.player.PlayerClientLoadedWorldEvent;
@@ -51,6 +55,7 @@ final class JakeListener implements Listener {
         plugin.sync(() -> {
             plugin.discret().charger(player);
             plugin.tracker().join(player);
+            plugin.bonus().connexion(player);
         });
     }
 
@@ -243,6 +248,33 @@ final class JakeListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onIslandDisband(IslandDisbandEvent event) {
         UUID island = event.getIsland().getUniqueId();
-        plugin.sync(() -> plugin.manager().delete(island));
+        plugin.sync(() -> {
+            // l'île disparaît : son bonus est oublié sans commandes
+            plugin.bonus().oublier(island);
+            plugin.manager().delete(island);
+        });
+    }
+
+    //BONUS D'ÎLE----------
+    // Ces événements partent avant le changement : le bonus est recalculé au tick suivant.
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onIslandJoin(IslandJoinEvent event) {
+        plugin.bonus().membresChangent(event.getIsland().getUniqueId());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onIslandQuit(IslandQuitEvent event) {
+        plugin.bonus().membresChangent(event.getIsland().getUniqueId());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onIslandKick(IslandKickEvent event) {
+        plugin.bonus().membresChangent(event.getIsland().getUniqueId());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onIslandTransfer(IslandTransferEvent event) {
+        plugin.bonus().membresChangent(event.getIsland().getUniqueId());
     }
 }

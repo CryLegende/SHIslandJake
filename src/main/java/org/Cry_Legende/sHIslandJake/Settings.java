@@ -29,12 +29,13 @@ public final class Settings {
     /**
      * Une apparence de Jake. {@code modele} non vide = un modèle de BlockDisplayCreator ({@code taille} = son échelle),
      * sinon {@code mob} = le corps de secours dessiné par FancyNpcs. {@code hauteur} et la zone cliquable valent NaN
-     * quand elles doivent venir du dessin du modèle.
+     * quand elles doivent venir du dessin du modèle. {@code permissionUsage} null = apparences.permission-usage ;
+     * {@code bonus} null = l'apparence ne donne pas de bonus d'île.
      */
     public record Apparence(String id, String modele, float taille, EntityType mob, String icone, double hauteur,
                             double zoneLargeur, double zoneHauteur, String permission, String caractere,
                             Map<String, String> sons, List<String> scenes, List<String> vie, List<String> obtention,
-                            String obtentionValeur) {
+                            String obtentionValeur, String permissionUsage, BonusCalcul.Regle bonus) {
 
         public boolean estModele() {
             return !modele.isEmpty();
@@ -66,7 +67,8 @@ public final class Settings {
 
     /** Apparence de secours quand la configuration n'en a aucune dessinable par FancyNpcs. */
     private static final Apparence VILLAGEOIS = new Apparence("VILLAGER", "", 1f, EntityType.VILLAGER,
-            "VILLAGER_SPAWN_EGG", 2.1, Double.NaN, Double.NaN, "", "defaut", Map.of(), List.of(), List.of(), List.of(), "");
+            "VILLAGER_SPAWN_EGG", 2.1, Double.NaN, Double.NaN, "", "defaut", Map.of(), List.of(), List.of(), List.of(), "",
+            null, null);
 
     public final String defaultType;
     public final boolean defaultVisible;
@@ -195,6 +197,18 @@ public final class Settings {
     public final String soundNavigation;
     public final String soundSuccess;
     public final String soundRefusal;
+
+    /** Relecture des îles dont l'apparence posée donne un bonus, en ticks. */
+    public final long bonusRelectureTicks;
+    /** Délai entre la connexion d'un membre et le recalcul du bonus de son île, en ticks. */
+    public final long bonusConnexionTicks;
+    /** Îles calculées par tick quand toutes sont relues (démarrage, rechargement, relecture). */
+    public final int bonusIlesParTick;
+    public final List<String> bonusCommandesChangement;
+    public final List<String> bonusCommandesPret;
+    /** Réaction jouée à la pose d'une apparence à bonus ; vide = aucune. */
+    public final String bonusReaction;
+    public final long bonusReactionTicks;
 
     Settings(FileConfiguration c, Logger log) {
         types = Collections.unmodifiableMap(readTypes(c.getConfigurationSection("types"), log));
@@ -367,6 +381,32 @@ public final class Settings {
         soundNavigation = c.getString("sons.navigation", "item.book.page_turn 0.8 1.0");
         soundSuccess = c.getString("sons.succes", "");
         soundRefusal = c.getString("sons.refus", "");
+
+        bonusRelectureTicks = Math.max(1200L, Math.round(c.getDouble("bonus.relecture-minutes", 5) * 1200));
+        bonusConnexionTicks = Math.max(1L, Math.round(c.getDouble("bonus.delai-connexion-secondes", 5) * 20));
+        bonusIlesParTick = Math.max(1, c.getInt("bonus.iles-par-tick", 10));
+        bonusCommandesChangement = commandes(c.getStringList("bonus.commandes-changement"));
+        bonusCommandesPret = commandes(c.getStringList("bonus.commandes-pret"));
+        String reaction = c.getString("bonus.reaction", "").trim();
+        if (!reaction.isEmpty() && reactions.get(reaction) == null) {
+            log.warning("bonus.reaction « " + reaction + " » n'est pas une réaction de « reactions » : aucune réaction"
+                    + " à la pose d'une apparence à bonus.");
+            reaction = "";
+        }
+        bonusReaction = reaction;
+        bonusReactionTicks = Math.max(1L, c.getLong("bonus.reaction-delai-ticks", 10));
+    }
+
+    /** Commandes de console, sans « / » devant ni lignes vides. */
+    private static List<String> commandes(List<String> lues) {
+        List<String> out = new ArrayList<>();
+        for (String commande : lues) {
+            String c = stripSlash(commande);
+            if (!c.isEmpty()) {
+                out.add(c);
+            }
+        }
+        return List.copyOf(out);
     }
 
     /** Particule connue du serveur (identifiant du jeu ou ancien nom), qui se montre sans données (couleur, bloc...). */
@@ -409,11 +449,17 @@ public final class Settings {
 
     /**
      * Ce que ce joueur peut faire de cette apparence (conditions d'obtention lues pour lui) : sans obtention, elle est à
-     * tout le monde ; sinon droit et conditions d'obtention, puis apparences.permission-usage.
+     * tout le monde ; sinon droit et conditions d'obtention, puis le droit d'usage (types.<ID>.permission-usage, sinon
+     * apparences.permission-usage).
      */
     public Etat etat(CommandSender who, Apparence a) {
         UnaryOperator<String> lecteur = who instanceof Player p ? Reactions.lecteur(p) : UnaryOperator.identity();
-        return Obtention.etat(a.permission(), a.obtention(), who::hasPermission, lecteur, usagePermission);
+        return Obtention.etat(a.permission(), a.obtention(), who::hasPermission, lecteur, usage(a));
+    }
+
+    /** Droit d'usage de cette apparence : le sien s'il est écrit (vide = l'obtention suffit), sinon le droit commun. */
+    public String usage(Apparence a) {
+        return a.permissionUsage() != null ? a.permissionUsage() : usagePermission;
     }
 
     /** Cadre du menu « path » ; sans cases écrites, le bord est le tour du menu et l'accent les colonnes 2 et 8. */
@@ -469,7 +515,7 @@ public final class Settings {
             }
             result.put(b.id(), new Apparence(b.id(), b.modele(), b.taille(), mob, icone, b.hauteur(), b.zoneLargeur(),
                     b.zoneHauteur(), b.permission(), b.caractere(), b.sons(), b.scenes(), b.vie(), b.obtention(),
-                    b.obtentionValeur()));
+                    b.obtentionValeur(), b.permissionUsage(), b.bonus()));
         }
         if (result.isEmpty()) {
             log.warning("Aucune apparence lisible dans « types » : seul VILLAGER est proposé.");

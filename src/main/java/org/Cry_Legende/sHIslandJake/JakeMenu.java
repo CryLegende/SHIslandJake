@@ -1,6 +1,7 @@
 package org.Cry_Legende.sHIslandJake;
 
 import com.bgsoftware.superiorskyblock.api.island.Island;
+import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -166,6 +167,10 @@ final class JakeMenu implements InventoryHolder {
         List<Integer> cases = DispositionCartes.cases(cartes.size(), lignes, page);
         int premiere = page * DispositionCartes.parPage(lignes);
         UnaryOperator<String> lecteur = Reactions.lecteur(player);
+        // bonus d'île : celui de l'apparence posée est recalculé, celui des autres calculé pour les membres de l'île
+        Island isl = plugin.islands().byId(island);
+        List<SuperiorPlayer> membres = isl == null ? List.of() : isl.getIslandMembers(true);
+        BonusCalcul.Entree posee = plugin.bonus().recalculer(island, player.getUniqueId());
         for (int i = 0; i < cases.size(); i++) {
             Settings.Apparence type = cartes.get(premiere + i);
             String etat = type.id().equals(actuelle) ? "actuel" : switch (s.etat(player, type)) {
@@ -173,9 +178,18 @@ final class JakeMenu implements InventoryHolder {
                 case NON_OBTENUE -> "non-obtenue";
                 case RESERVE -> "reserve";
             };
+            List<String> bonus = List.of();
+            if (type.bonus() != null) {
+                boolean estPosee = etat.equals("actuel");
+                BonusCalcul.Entree e = estPosee ? posee : plugin.bonus().calculer(membres, type);
+                if (e == null) {
+                    e = new BonusCalcul.Entree(type.id(), type.bonus().effet(), 0, "", 0);
+                }
+                bonus = bonus(type, e, estPosee);
+            }
             String typeName = m.typeName(type.id());
             ItemStack stack = item(Icons.make(type.icone()), m.text("menu.types.type.nom", "type", typeName,
-                    "jake", m.jakeName(type.id())), carte(type, etat, lecteur));
+                    "jake", m.jakeName(type.id())), carte(type, etat, lecteur, bonus));
             if (etat.equals("actuel")) {
                 ItemMeta meta = stack.getItemMeta();
                 meta.setEnchantmentGlintOverride(true);
@@ -200,11 +214,35 @@ final class JakeMenu implements InventoryHolder {
     }
 
     /**
-     * Lignes d'une carte (menu.types.type.<état>) : {description} = types.<ID>.description, {obtention} =
-     * types.<ID>.obtention-texte, {progression} = où en est le joueur (types.<ID>.obtention-valeur sur le nombre à
-     * atteindre de la condition). Une ligne dont le texte manque disparaît, et la ligne vide qui la suit avec elle.
+     * Lignes {bonus} d'une carte (menu.types.bonus.lignes) : {texte} = types.<ID>.bonus-texte (la ligne disparaît s'il
+     * manque), {paliers} = les paliers sur une ligne, {ile} = ce que l'apparence donne à l'île du joueur (posée) ou lui
+     * donnerait, ou ce qui manque quand aucun membre n'atteint le premier palier.
      */
-    private List<String> carte(Settings.Apparence type, String etat, UnaryOperator<String> lecteur) {
+    private List<String> bonus(Settings.Apparence type, BonusCalcul.Entree e, boolean posee) {
+        Messages m = plugin.messages();
+        String[] jetons = plugin.bonus().jetons(e);
+        String texte = m.typeText(type.id(), "bonus-texte");
+        String paliers = BonusCalcul.ligneDesPaliers(type.bonus().paliers(), m.text("menu.types.bonus.palier"),
+                m.text("menu.types.bonus.separateur"));
+        String cle = e.valeur() > 0 ? (posee ? "donne" : "donnerait") : (posee ? "pause" : "pause-autre");
+        String ile = m.text("menu.types.bonus." + cle, jetons);
+        List<String> out = new ArrayList<>();
+        for (String line : m.lines("menu.types.bonus.lignes")) {
+            if (line.contains("{texte}") && texte.isEmpty() || line.contains("{ile}") && ile.isEmpty()) {
+                continue;
+            }
+            out.add(Messages.replace(Messages.replace(line, "texte", texte, "paliers", paliers, "ile", ile), jetons));
+        }
+        return out;
+    }
+
+    /**
+     * Lignes d'une carte (menu.types.type.<état>) : {description} = types.<ID>.description, {bonus} = le bonus d'île
+     * de l'apparence, {obtention} = types.<ID>.obtention-texte, {progression} = où en est le joueur
+     * (types.<ID>.obtention-valeur sur le nombre à atteindre de la condition). Une ligne dont le texte manque
+     * disparaît, et la ligne vide qui la suit avec elle.
+     */
+    private List<String> carte(Settings.Apparence type, String etat, UnaryOperator<String> lecteur, List<String> bonus) {
         Messages m = plugin.messages();
         String typeName = m.typeName(type.id());
         String jakeName = m.jakeName(type.id());
@@ -232,6 +270,9 @@ final class JakeMenu implements InventoryHolder {
             if (line.equals("{description}")) {
                 out.addAll(description);
                 sauter = description.isEmpty();
+            } else if (line.equals("{bonus}")) {
+                out.addAll(bonus);
+                sauter = bonus.isEmpty();
             } else if (line.contains("{obtention}") && obtention.isEmpty()
                     || line.contains("{progression}") && progression.isEmpty()) {
                 sauter = true;

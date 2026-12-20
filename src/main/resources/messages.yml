@@ -28,6 +28,17 @@ chat:
   deplacement-place: '&7&l« &c&lSH &8&l» &7Il n''y a pas assez de &cplace &7au-dessus de ce bloc.'
   # {type} = nom de l'apparence.
   type-change: '&7&l« &a&lSH &8&l» &7Jake est maintenant &a{type}&7.'
+  # Après type-change, pour une apparence qui donne un bonus d'île (config.yml, types.<ID>.bonus). {texte} =
+  # types.<ID>.bonus-texte (sans lui, le nom de Jake), {valeur} = bonus en %, {jake}, {type}, {effet}, {joueur} =
+  # membre au meilleur niveau, {niveau} = son niveau.
+  type-bonus: '&7&l« &a&lSH &8&l» &7{texte} &a(+{valeur} %)&7.'
+  # La même, quand aucun membre n'atteint le premier palier. {metier} = types.<ID>.bonus-metier (sans lui, le nom de
+  # l'apparence), {seuil} = niveau du premier palier.
+  type-bonus-pause: '&7&l« &6&lSH &8&l» &7Bonus en &6pause&7, il faut un membre &6{metier} niv. {seuil}&7.'
+  # Aux membres connectés quand le bonus de leur île change (mêmes jetons ; pas à celui qui vient de poser
+  # l'apparence, ni au démarrage). Vide = aucun message.
+  bonus-change: '&7&l« &a&lSH &8&l» &a{jake} &7donne &a+{valeur} %&7, grâce à &a{joueur}&7.'
+  bonus-pause: '&7&l« &6&lSH &8&l» &7Le bonus de &6{jake} &7est en &6pause&7.'
   type-deja: '&7&l« &e&lSH &8&l» &7Jake est déjà &e{type}&7.'
   # Apparence obtenue, mais son usage est réservé aux grades qui ont apparences.permission-usage.
   type-reserve: '&7&l« &c&lSH &8&l» &7L''apparence &c{type} &7est réservée aux grades &cVIP &7et plus.'
@@ -54,6 +65,11 @@ chat:
   # {joueur}, {type}, {monde}, {x}, {y}, {z}, {visible}, {corps} (texte de « corps »).
   info-joueur: '&7&l« &e&lSH &8&l» &7Jake de l''île de &e{joueur} &7: &e{type} &7en &e{monde} {x} {y} {z}&7, {visible}&7, {corps}&7.'
   info-sans-jake: '&7&l« &e&lSH &8&l» &7L''île de &e{joueur} &7n''a pas de Jake.'
+  # Ligne du bonus d'île sous info-joueur, calculée sur le moment. {apparence}, {effet}, {joueur} = membre retenu (le
+  # meilleur niveau), {niveau}, {valeur} = bonus en %, {seuil} = niveau du premier palier.
+  info-bonus: '&8 • &7Bonus &e{effet} &7de &e{apparence} &7à &e+{valeur} %&7, &e{joueur} &7niv. &e{niveau}&7.'
+  info-bonus-pause: '&8 • &7Bonus &e{effet} &7de &e{apparence} &7en &6pause&7, &e{joueur} &7niv. &e{niveau} &7sur {seuil}.'
+  info-bonus-aucun: '&8 • &7L''apparence &e{apparence} &7ne donne pas de bonus d''île.'
   joueur-sans-ile: '&7&l« &c&lSH &8&l» &c{joueur} &7n''a pas d''île.'
   aucune-ile-ici: '&7&l« &c&lSH &8&l» &7Vous n''êtes sur &caucune île&7.'
   supprime: '&7&l« &a&lSH &8&l» &7Jake de l''île &aretiré&7 ; il reviendra au prochain &a/jake &7d''un membre.'
@@ -100,6 +116,9 @@ placeholders:
   cache: '&ccaché'
   discret-oui: oui
   discret-non: non
+  # %shislandjake_bonus_<effet>_texte% quand le bonus de l'île pour cet effet n'est pas 0 (sinon vide). {jake} = nom
+  # de Jake sous l'apparence posée, {valeur} = bonus en %, {effet}.
+  bonus-texte: '{jake} +{valeur} %'
 
 # Nom au-dessus de Jake. {nom} = nom de Jake selon son apparence.
 hologramme:
@@ -136,6 +155,10 @@ repliques:
 # defaut-jake), phrase de caractère de sa carte (description : une ligne ou une liste), ce qu'il faut pour l'obtenir
 # (obtention-texte ; {objectif} = le nombre de sa condition d'obtention) et où en est le joueur (progression ; {valeur}
 # = sa valeur, {objectif} ; sans elle, menu.types.type.progression).
+# Pour une apparence qui donne un bonus d'île (config.yml, types.<ID>.bonus) : ce qu'il fait (bonus-texte, une ligne),
+# le métier dont le niveau compte (bonus-metier ; sans lui, le nom de l'apparence) et la réplique de Jake quand on la
+# pose (bonus-replique ; {valeur} = bonus en %, {joueur}, {nom}, {chef} ; vide = celles de la réaction bonus.reaction).
+# Un bonus-texte court (45 caractères au plus) tient sur une ligne du chat avec le bonus.
 types:
   defaut-jake: Jake
   AVENTURIER:
@@ -164,6 +187,9 @@ types:
   #    - '&7pousser toute l''île.'
   #  obtention-texte: 'Bûcheron niveau {objectif}'
   #  progression: ' &8• &7Bûcheron niveau &f{valeur} &8/ &f{objectif}'
+  #  bonus-texte: 'Les arbres de l''île poussent plus vite'
+  #  bonus-metier: Bûcheron
+  #  bonus-replique: 'Je veille sur vos arbres, {joueur} !'
   #GOLEM:
   #  nom: Golem
   #  description:
@@ -171,6 +197,9 @@ types:
   #    - '&7ne vous lâche jamais.'
   #  obtention-texte: 'Mineur niveau {objectif}'
   #  progression: ' &8• &7Mineur niveau &f{valeur} &8/ &f{objectif}'
+  #  bonus-texte: 'Les générateurs de l''île vont plus vite'
+  #  bonus-metier: Mineur
+  #  bonus-replique: 'Je m''occupe de vos générateurs, {joueur} !'
   #EPOUVANTAIL:
   #  nom: Épouvantail
   #  description:
@@ -178,6 +207,9 @@ types:
   #    - '&7même la nuit.'
   #  obtention-texte: 'Agriculteur niveau {objectif}'
   #  progression: ' &8• &7Agriculteur niveau &f{valeur} &8/ &f{objectif}'
+  #  bonus-texte: 'Les cultures de l''île poussent plus vite'
+  #  bonus-metier: Agriculteur
+  #  bonus-replique: 'Je veille sur vos cultures, {joueur} !'
   #CHAT:
   #  nom: Chat
   #  description:
@@ -185,6 +217,9 @@ types:
   #    - '&7rate jamais une proie.'
   #  obtention-texte: 'Chasseur niveau {objectif}'
   #  progression: ' &8• &7Chasseur niveau &f{valeur} &8/ &f{objectif}'
+  #  bonus-texte: 'Les spawners de l''île vont plus vite'
+  #  bonus-metier: Chasseur
+  #  bonus-replique: 'Je surveille vos spawners, {joueur} !'
   #ETABLI:
   #  nom: Établi
   #  description:
@@ -192,6 +227,9 @@ types:
   #    - '&7chaque problème.'
   #  obtention-texte: 'Artisan niveau {objectif}'
   #  progression: ' &8• &7Artisan niveau &f{valeur} &8/ &f{objectif}'
+  #  bonus-texte: 'Les fours et alambics de l''île vont plus vite'
+  #  bonus-metier: Artisan
+  #  bonus-replique: 'Je m''occupe de vos fours, {joueur} !'
   #LOUTRE:
   #  nom: Loutre
   #  description:
@@ -199,6 +237,9 @@ types:
   #    - '&7de bonne humeur.'
   #  obtention-texte: 'Pêcheur niveau {objectif}'
   #  progression: ' &8• &7Pêcheur niveau &f{valeur} &8/ &f{objectif}'
+  #  bonus-texte: 'Sur l''île, ça mord plus vite'
+  #  bonus-metier: Pêcheur
+  #  bonus-replique: 'Les poissons vont mordre plus vite, {joueur} !'
 
 menu:
   principal:
@@ -277,22 +318,28 @@ menu:
         - '&8&l« &fÀ quoi voulez-vous que je ressemble ? &8&l»'
     type:
       nom: '&d{type}'
-      # Lignes d'une carte selon son état. {description} = types.<ID>.description, {obtention} =
-      # types.<ID>.obtention-texte, {progression} = ligne de progression. Une ligne dont le texte manque disparaît,
-      # avec la ligne vide qui la suit.
+      # Lignes d'une carte selon son état. {description} = types.<ID>.description, {bonus} = le bonus d'île de
+      # l'apparence (menu.types.bonus), {obtention} = types.<ID>.obtention-texte, {progression} = ligne de
+      # progression. Une ligne dont le texte manque disparaît, avec la ligne vide qui la suit.
       actuel:
         - ''
         - '{description}'
+        - ''
+        - '{bonus}'
         - ''
         - ' &d✔ &7C''est {jake} en ce moment'
       disponible:
         - ''
         - '{description}'
         - ''
+        - '{bonus}'
+        - ''
         - '&7&o(( &d&oCliquez pour choisir &7&o))'
       non-obtenue:
         - ''
         - '{description}'
+        - ''
+        - '{bonus}'
         - ''
         - ' &c✘ &7Pas encore obtenue'
         - ' &8• &7Pour l''obtenir : &f{obtention}'
@@ -302,10 +349,33 @@ menu:
         - ''
         - '{description}'
         - ''
+        - '{bonus}'
+        - ''
         - ' &a✔ &7Obtenue'
         - ' &c✘ &7Réservée aux grades &dVIP &7et plus'
       # {valeur} = valeur du joueur, {objectif} = nombre à atteindre (types.<ID>.progression le remplace).
       progression: ' &8• &7Où vous en êtes : &f{valeur} &8/ &f{objectif}'
+    # Jeton {bonus} des cartes : le bonus d'île d'une apparence qui en donne un (config.yml, types.<ID>.bonus). Pour
+    # une apparence sans bonus, {bonus} disparaît avec la ligne vide qui le suit.
+    bonus:
+      # {texte} = types.<ID>.bonus-texte (la ligne disparaît s'il manque), {paliers} = ses paliers sur une ligne,
+      # {ile} = ce qu'elle donne (ou donnerait) à l'île du joueur ; aussi {jake} et {type}.
+      lignes:
+        - '&7&l« &a&lBonus d''île &8&l»'
+        - '&8&l ▪ &7{texte}'
+        - '&8&l ▪ {paliers}'
+        - '&8&l ▪ {ile}'
+      # Un palier : {niveau} = niveau minimum, {valeur} = bonus en % ; les paliers sont séparés par « separateur ».
+      palier: '&7niv. &f{niveau} &a+{valeur} %'
+      separateur: ' &8· '
+      # {ile} de l'apparence posée. {valeur} = bonus en %, {joueur} = membre au meilleur niveau, {niveau} = son niveau.
+      donne: '&7Votre île a &a+{valeur} %&7, grâce à &f{joueur} &7niv. {niveau}'
+      # {ile} d'une autre apparence : ce qu'elle donnerait si elle était posée (calculé à l'ouverture du menu).
+      donnerait: '&7Donnerait &a+{valeur} %&7, grâce à &f{joueur} &7niv. {niveau}'
+      # {ile} quand aucun membre n'atteint le premier palier, pour l'apparence posée puis pour une autre. {metier} =
+      # types.<ID>.bonus-metier, {seuil} = niveau du premier palier.
+      pause: '&6En pause&7, aucun membre {metier} niv. {seuil}'
+      pause-autre: '&7Il faut un membre {metier} niv. {seuil}'
     # Flèches, seulement quand les cartes ne tiennent pas sur une page. {page}, {pages}.
     page-precedente:
       nom: '&e← Page précédente'

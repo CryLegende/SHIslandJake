@@ -16,6 +16,10 @@
 #  et joue de temps en temps une courte scène quand rien d'autre ne se passe
 #  pour lui.
 #
+#  Un personnage peut donner un bonus d'île tant qu'il est posé (« bonus » et
+#  types.<ID>.bonus) : un pourcentage qui grandit avec le meilleur niveau des
+#  membres de l'île, montré par des placeholders que d'autres plugins lisent.
+#
 #  Le corps de Jake vient de son apparence (« types ») : un modèle de
 #  BlockDisplayCreator (« modele ») ou, en secours, un mob dessiné par
 #  FancyNpcs (« mob »). Si le modèle manque (BlockDisplayCreator absent,
@@ -48,7 +52,8 @@
 #    /shislandjake reload           recharge config.yml (réactions comprises)
 #                                   et messages.yml ; un fichier invalide est
 #                                   refusé et nommé
-#    /shislandjake info [joueur]    nombre de Jake, ou le Jake de l'île du joueur
+#    /shislandjake info [joueur]    nombre de Jake, ou le Jake de l'île du joueur et
+#                                   le calcul de son bonus d'île (fait sur le moment)
 #    /shislandjake delete [joueur]  retire le Jake de l'île où l'on se trouve (ou
 #                                   de l'île du joueur) ; il revient à sa place de
 #                                   départ au prochain /jake d'un membre
@@ -73,7 +78,8 @@
 #                                 (types.<ID>.permission) ; op par défaut
 #    shislandjake.type.*          toutes les apparences de la configuration par défaut (op)
 #    shislandjake.personnages     utiliser les apparences obtenues (apparences.permission-usage),
-#                                 donné aux grades VIP et plus (op)
+#                                 donné aux grades VIP et plus (op) ; une apparence qui a son
+#                                 propre types.<ID>.permission-usage demande celui-là
 #    shislandjake.bypass          cliquer sur le Jake de n'importe quelle île (op)
 #    shislandjake.admin           toutes les sous-commandes de /shislandjake, bypass, type.* (op)
 #    shislandjake.admin.<sous-commande>   reload, info, delete, stats, react, say
@@ -84,6 +90,14 @@
 #    %shislandjake_nom%           nom de Jake selon son apparence (Jake, Jakie)
 #    %shislandjake_visible%       visible ou caché (messages.yml, placeholders)
 #    %shislandjake_discret%       oui si le joueur a rendu Jake discret (messages.yml, placeholders)
+#    Bonus d'île (île du joueur, connecté ou non ; voir « bonus ») :
+#    %shislandjake_bonus_<effet>%        bonus en % de l'île pour cet effet : 5, 7.5 ; 0 si l'apparence
+#                                        posée ne le donne pas, si le bonus est en pause ou sans île
+#    %shislandjake_bonus_<effet>_texte%  sa forme de messages.yml (placeholders.bonus-texte), vide à 0
+#    %shislandjake_bonus_effet%          effet de l'apparence posée (vide si elle n'en donne pas)
+#    %shislandjake_bonus_valeur%         bonus en % de l'apparence posée
+#    %shislandjake_bonus_joueur%         membre au meilleur niveau
+#    %shislandjake_bonus_niveau%         son niveau
 # ============================================================================
 
 jake:
@@ -304,6 +318,7 @@ apparences:
   # s'obtiennent en jouant, mais ne s'utilisent qu'avec ce droit, donné aux grades VIP et plus.
   # Une apparence sans obtention est à tout le monde. Vérifié au moment du choix ;
   # une apparence déjà choisie n'est jamais retirée. Vide = l'obtention suffit.
+  # types.<ID>.permission-usage le remplace pour une apparence (vide = l'obtention suffit pour elle).
   permission-usage: shislandjake.personnages
   # Ancien identifiant → nouveau, appliqué aux Jake de jakes.yml au démarrage et au rechargement : fait passer toutes
   # les îles d'une apparence à une autre ; l'ancienne n'est plus proposée. L'apparence de secours peut être remplacée :
@@ -372,7 +387,17 @@ ambiance:
 #   obtention-valeur  placeholder de la valeur qui avance (%shjobs_player_level_bucheron%) : la carte d'une apparence
 #                     pas obtenue montre où en est le joueur, sur le nombre de la condition qui le compare (4 / 10)
 #   permission        droit d'obtention, en plus des conditions ; vide = aucun
-# Une apparence qui s'obtient (obtention ou permission) ne s'utilise qu'avec apparences.permission-usage.
+#   permission-usage  droit d'usage de cette apparence à la place de apparences.permission-usage ; "" = l'obtention
+#                     suffit ; absente = apparences.permission-usage
+#   bonus             bonus d'île tant que l'apparence est posée (voir la section « bonus ») :
+#                       effet    identifiant libre (lettres a-z, chiffres et -) : %shislandjake_bonus_<effet>% ;
+#                                « effet », « valeur », « joueur » et « niveau » sont pris
+#                       niveau   placeholder du niveau d'un joueur, lu pour chaque membre de l'île
+#                       paliers  niveau minimum: bonus en % (décimales permises) ; le plus haut palier atteint par
+#                                le meilleur membre compte, sous le premier le bonus est en pause (0)
+#                     Textes de la carte et réplique à la pose : messages.yml, types.<ID>.bonus-texte, bonus-metier,
+#                     bonus-replique.
+# Une apparence qui s'obtient (obtention ou permission) ne s'utilise qu'avec son droit d'usage (permission-usage).
 types:
   AVENTURIER:
     modele: JAKE_aventurier
@@ -395,7 +420,8 @@ types:
     hauteur: 2.1
   # Personnages à venir. Décommentez un bloc le jour où son modèle est dans les blocs du moteur (custom-blocks), avec ses
   # scènes et sa vie, et ses lignes dans messages.yml (types.<ID>). Le niveau 10 est un réglage : le texte d'obtention
-  # le reprend tout seul ({objectif}).
+  # le reprend tout seul ({objectif}). Chacun s'utilise dès le niveau 10 de son métier, sans grade
+  # (permission-usage vide), et donne un bonus d'île lié à ce métier.
   #ARBRE:
   #  modele: JAKE_arbre
   #  icone: OAK_SAPLING
@@ -403,6 +429,14 @@ types:
   #  obtention:
   #    - "%shjobs_player_level_bucheron% >= 10"
   #  obtention-valeur: "%shjobs_player_level_bucheron%"
+  #  permission-usage: ""
+  #  bonus:
+  #    effet: arbres
+  #    niveau: "%shjobs_player_level_bucheron%"
+  #    paliers:
+  #      10: 5
+  #      25: 7
+  #      50: 10
   #GOLEM:
   #  modele: JAKE_golem
   #  icone: IRON_BLOCK
@@ -410,6 +444,14 @@ types:
   #  obtention:
   #    - "%shjobs_player_level_mineur% >= 10"
   #  obtention-valeur: "%shjobs_player_level_mineur%"
+  #  permission-usage: ""
+  #  bonus:
+  #    effet: generateurs
+  #    niveau: "%shjobs_player_level_mineur%"
+  #    paliers:
+  #      10: 5
+  #      25: 7
+  #      50: 10
   #EPOUVANTAIL:
   #  modele: JAKE_epouvantail
   #  icone: HAY_BLOCK
@@ -417,6 +459,14 @@ types:
   #  obtention:
   #    - "%shjobs_player_level_agriculteur% >= 10"
   #  obtention-valeur: "%shjobs_player_level_agriculteur%"
+  #  permission-usage: ""
+  #  bonus:
+  #    effet: cultures
+  #    niveau: "%shjobs_player_level_agriculteur%"
+  #    paliers:
+  #      10: 5
+  #      25: 7
+  #      50: 10
   #CHAT:
   #  modele: JAKE_chat
   #  icone: STRING
@@ -424,6 +474,14 @@ types:
   #  obtention:
   #    - "%shjobs_player_level_chasseur% >= 10"
   #  obtention-valeur: "%shjobs_player_level_chasseur%"
+  #  permission-usage: ""
+  #  bonus:
+  #    effet: spawners
+  #    niveau: "%shjobs_player_level_chasseur%"
+  #    paliers:
+  #      10: 5
+  #      25: 7
+  #      50: 10
   #ETABLI:
   #  modele: JAKE_etabli
   #  icone: CRAFTING_TABLE
@@ -431,6 +489,14 @@ types:
   #  obtention:
   #    - "%shjobs_player_level_artisan% >= 10"
   #  obtention-valeur: "%shjobs_player_level_artisan%"
+  #  permission-usage: ""
+  #  bonus:
+  #    effet: fours
+  #    niveau: "%shjobs_player_level_artisan%"
+  #    paliers:
+  #      10: 5
+  #      25: 7
+  #      50: 10
   #LOUTRE:
   #  modele: JAKE_loutre
   #  icone: COD
@@ -438,6 +504,42 @@ types:
   #  obtention:
   #    - "%shjobs_player_level_pecheur% >= 10"
   #  obtention-valeur: "%shjobs_player_level_pecheur%"
+  #  permission-usage: ""
+  #  bonus:
+  #    effet: peche
+  #    niveau: "%shjobs_player_level_pecheur%"
+  #    paliers:
+  #      10: 5
+  #      25: 7
+  #      50: 10
+
+# Bonus d'île des personnages : l'apparence posée sur une île (types.<ID>.bonus) donne à toute l'île un bonus en %,
+# d'après le meilleur niveau parmi ses membres (chef compris, connectés ou non) et ses paliers. Sous le premier palier,
+# le bonus est en pause (0) et l'apparence reste posée. Le bonus de chaque île est gardé en mémoire et montré par les
+# placeholders %shislandjake_bonus_...% : d'autres plugins les lisent pour accélérer ce qui va avec. Il est recalculé
+# quand l'apparence change, quand un membre entre, part ou est exclu, quand le chef change, à la connexion d'un membre,
+# à chaque relecture, au démarrage et au rechargement. Demande PlaceholderAPI (sans lui, tous les bonus valent 0).
+bonus:
+  # Minutes entre deux relectures des îles dont l'apparence posée donne un bonus (un membre a pu monter de niveau).
+  relecture-minutes: 5
+  # Secondes entre la connexion d'un membre et le recalcul du bonus de son île.
+  delai-connexion-secondes: 5
+  # Îles calculées par tick quand toutes sont relues (démarrage, rechargement, relecture).
+  iles-par-tick: 10
+  # Commandes de console lancées quand l'effet ou la valeur du bonus d'une île change, jamais pendant le premier
+  # calcul après le démarrage. {ile} = identifiant de l'île, {chef} = pseudo de son chef, {effet} et {valeur} = le
+  # nouveau bonus (effet vide et 0 quand l'apparence posée n'en donne pas), {ancien-effet} et {ancienne-valeur} =
+  # celui d'avant. Par exemple « shameliorations actualiser {chef} ».
+  commandes-changement:
+  # Commandes de console lancées une fois, quand le premier calcul de toutes les îles est fini après le démarrage
+  # (avant, les placeholders du bonus valent 0). Par exemple « shameliorations actualiser tout ».
+  commandes-pret:
+  # Réaction (section « reactions ») jouée pour le joueur qui pose une apparence à bonus, avec la réplique
+  # types.<ID>.bonus-replique de messages.yml (sans elle, celles de la réaction). Vide = la réplique seule, dans une
+  # bulle.
+  reaction: joie
+  # Ticks entre la pose et cette réaction, le temps que le nouveau corps soit dessiné.
+  reaction-delai-ticks: 10
 
 menu:
   # Vitres des deux menus : le tour (contour) et les colonnes 2 et 8 entre les deux (accent). Vide = pas de vitre.

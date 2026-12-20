@@ -39,6 +39,7 @@ public final class SHIslandJake extends JavaPlugin {
     private Discret discret;
     private MoveSessions moves;
     private JakeCommands commands;
+    private BonusIles bonus;
     private IslandSubCommand islandCommand;
     private BukkitTask saveTask;
     private BukkitTask cleanTask;
@@ -89,6 +90,7 @@ public final class SHIslandJake extends JavaPlugin {
             getLogger().info("apparences.remplacements : " + replaced + " Jake ont changé d'apparence.");
         }
         discret = new Discret(this);
+        bonus = new BonusIles(this);
         textes = new Textes(this);
         display = new JakeDisplay(this, registry, textes);
         manager = new JakeManager(this, registry, store, display, islands);
@@ -131,6 +133,7 @@ public final class SHIslandJake extends JavaPlugin {
             if (removed > 0) {
                 getLogger().info(removed + " Jake d'îles supprimées retirés.");
             }
+            bonus.demarrer();
         });
         getLogger().info(registry.size() + " Jake chargés (jakes.yml lu en " + loadMillis + " ms), "
                 + settings.reactions.toutes().size() + " réactions.");
@@ -152,6 +155,9 @@ public final class SHIslandJake extends JavaPlugin {
         }
         if (engineTask != null) {
             engineTask.cancel();
+        }
+        if (bonus != null) {
+            bonus.arreter();
         }
         if (placeholders != null) {
             try {
@@ -218,6 +224,8 @@ public final class SHIslandJake extends JavaPlugin {
         if (replaced > 0) {
             getLogger().info("apparences.remplacements : " + replaced + " Jake ont changé d'apparence.");
         }
+        // nouvelles apparences, nouveaux paliers : toutes les îles sont recalculées
+        bonus.demarrer();
         tracker.start();
         display.signalerDurees(true);
         messages.send(sender, "recharge", "reactions", String.valueOf(newSettings.reactions.toutes().size()));
@@ -326,6 +334,10 @@ public final class SHIslandJake extends JavaPlugin {
 
     JakeCommands commands() {
         return commands;
+    }
+
+    BonusIles bonus() {
+        return bonus;
     }
 
     Mesures mesures() {

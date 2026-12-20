@@ -8,7 +8,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Ce qui arrive aux Jake : création, déplacement, type, visibilité, retrait. Fil principal.
+ * Ce qui arrive aux Jake : création, déplacement, type, visibilité, retrait. Fil principal. Une création, un
+ * changement d'apparence ou un retrait recalcule le bonus d'île.
  */
 final class JakeManager {
 
@@ -62,6 +63,7 @@ final class JakeManager {
         if (tracker != null) {
             tracker.refreshAround(jake);
         }
+        plugin.bonus().recalculer(island.getUniqueId(), null);
         return jake;
     }
 
@@ -95,11 +97,13 @@ final class JakeManager {
         tracker.refreshAround(jake);
     }
 
-    void setType(Jake jake, String type) {
+    /** @param auteur joueur qui a choisi l'apparence (il n'est pas prévenu du nouveau bonus par les messages communs) */
+    void setType(Jake jake, String type, UUID auteur) {
         display.release(jake);
         jake.setData(jake.data().withType(type));
         store.markDirty();
         tracker.refreshAround(jake);
+        plugin.bonus().recalculer(jake.island(), auteur);
     }
 
     /** Renvoie le nouvel état : vrai si Jake est visible. */
@@ -123,6 +127,7 @@ final class JakeManager {
         if (tracker != null) {
             tracker.oublierIle(island);
         }
+        plugin.bonus().recalculer(island, null);
     }
 
     /**

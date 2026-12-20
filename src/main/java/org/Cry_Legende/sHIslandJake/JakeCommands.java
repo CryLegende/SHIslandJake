@@ -214,9 +214,19 @@ final class JakeCommands {
             default -> {
             }
         }
-        plugin.manager().setType(jake, type.id());
+        plugin.manager().setType(jake, type.id(), player.getUniqueId());
         plugin.sound(player, plugin.settings().soundSuccess);
         plugin.messages().send(player, "type-change", "type", typeName);
+        if (type.bonus() != null) {
+            // le bonus vient d'être recalculé par le changement d'apparence
+            BonusCalcul.Entree bonus = plugin.bonus().entree(jake.island());
+            if (bonus == null || !bonus.apparence().equals(type.id())) {
+                bonus = new BonusCalcul.Entree(type.id(), type.bonus().effet(), 0, "", 0);
+            }
+            plugin.messages().send(player, bonus.valeur() > 0 ? "type-bonus" : "type-bonus-pause",
+                    plugin.bonus().jetons(bonus));
+            plugin.bonus().reactionPose(player, type, bonus);
+        }
         return true;
     }
 
@@ -408,6 +418,17 @@ final class JakeCommands {
                 "x", format(d.x()), "y", format(d.y()), "z", format(d.z()),
                 "visible", plugin.messages().text(d.visible() ? "placeholders.visible" : "placeholders.cache"),
                 "corps", corps(jake));
+        // calculé de nouveau ici : la ligne montre ce que l'île a vraiment, et le bonus rangé suit
+        Settings.Apparence a = plugin.settings().apparence(d.type());
+        BonusCalcul.Entree bonus = plugin.bonus().recalculer(island.getUniqueId(), null);
+        if (a.bonus() == null || bonus == null) {
+            plugin.messages().send(sender, "info-bonus-aucun", "apparence", a.id());
+        } else {
+            plugin.messages().send(sender, bonus.valeur() > 0 ? "info-bonus" : "info-bonus-pause",
+                    "apparence", a.id(), "effet", bonus.effet(), "joueur", bonus.joueur(),
+                    "niveau", BonusCalcul.affiche(bonus.niveau()), "valeur", BonusCalcul.affiche(bonus.valeur()),
+                    "seuil", BonusCalcul.affiche(a.bonus().seuil()));
+        }
     }
 
     /** Ce qui dessine ce Jake en ce moment (messages.yml, corps). */

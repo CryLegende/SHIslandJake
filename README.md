@@ -69,7 +69,17 @@ Réglages de Jake (`/jake reglages`, accroupi + clic, ou `/jake` quand `jake-san
 
 Le menu Apparence suit la charte des menus de SkyHand (mêmes vitres et même tête que les réglages) : une carte par apparence proposée, dans l'ordre de `types`, centrée dans les lignes du milieu (cinq au plus par ligne), avec une page de plus seulement si les cartes ne tiennent pas. Chaque carte montre l'icône de l'apparence (`types.<ID>.icone` : matériau, `hdb-…` ou `basehead-…`), son nom et sa phrase de caractère (`types.<ID>.description` de `messages.yml`), et son état : actuelle (marquée), utilisable, pas encore obtenue (avec `types.<ID>.obtention-texte` et, si `obtention-valeur` est donnée, où en est le joueur : « niveau 4 / 10 »), ou obtenue mais réservée aux grades VIP et plus. L'apparence de secours nommée dans `apparences.secours` et les apparences remplacées ne sont jamais montrées.
 
-Les apparences s'obtiennent en jouant et ne s'utilisent qu'avec VIP et plus : `types.<ID>.obtention` est une liste de conditions lues pour le joueur (écrites comme les `si` des réactions), au dessin du menu et au moment du choix, avec `types.<ID>.permission` en plus si elle est donnée. Une apparence qui s'obtient demande aussi le droit `apparences.permission-usage` (`shislandjake.personnages`, donné aux grades VIP et plus). Une apparence sans obtention (l'Aventurier) est à tout le monde. Une apparence déjà choisie n'est jamais retirée. Un Jake dont l'apparence n'est plus dans `types`, ou qui a l'apparence de secours, est dessiné avec `jake.type`.
+Les apparences s'obtiennent en jouant : `types.<ID>.obtention` est une liste de conditions lues pour le joueur (écrites comme les `si` des réactions), au dessin du menu et au moment du choix, avec `types.<ID>.permission` en plus si elle est donnée. Une apparence qui s'obtient demande aussi un droit d'usage : `apparences.permission-usage` (`shislandjake.personnages`, donné aux grades VIP et plus), ou le sien, `types.<ID>.permission-usage`, écrit vide pour qu'elle s'utilise dès qu'elle est obtenue. Une apparence sans obtention (l'Aventurier) est à tout le monde. Une apparence déjà choisie n'est jamais retirée. Un Jake dont l'apparence n'est plus dans `types`, ou qui a l'apparence de secours, est dessiné avec `jake.type`.
+
+### Le bonus d'île des personnages
+
+Un personnage posé sur une île peut donner un bonus à toute l'île (`types.<ID>.bonus`) : un `effet` (identifiant libre, par exemple `cultures`), le placeholder du `niveau` d'un joueur, et des `paliers` (niveau minimum → bonus en %, décimales permises). Le niveau est lu pour chaque membre de l'île, chef compris, connectés ou non ; le meilleur donne le plus haut palier atteint. Sous le premier palier, le bonus est en pause (0) et le personnage reste posé.
+
+Le bonus de chaque île est gardé en mémoire et calculé sur le fil principal ; les placeholders `%shislandjake_bonus_…%` le lisent depuis n'importe quel fil, sans rien recalculer : d'autres plugins s'en servent pour accélérer ce qui va avec. Il est recalculé quand l'apparence change (choix du joueur, `apparences.remplacements`, Jake retiré ou reposé), quand un membre entre, part ou est exclu, quand le chef change, à la connexion d'un membre (après `bonus.delai-connexion-secondes`), toutes les `bonus.relecture-minutes`, au démarrage et au rechargement (ces trois derniers étalés, `bonus.iles-par-tick`). Une île dissoute est oubliée.
+
+Quand l'effet ou la valeur d'une île change, les commandes `bonus.commandes-changement` partent de la console (`{ile}`, `{chef}`, `{effet}`, `{valeur}`, `{ancien-effet}`, `{ancienne-valeur}`) et les membres connectés reçoivent `bonus-change` ou `bonus-pause` (vides = rien). Rien de cela pendant le premier calcul après le démarrage : à sa fin, `bonus.commandes-pret` part une fois.
+
+Dans le menu Apparence, la ligne `{bonus}` d'une carte se déplie (`menu.types.bonus` de `messages.yml`) : ce que fait le bonus (`types.<ID>.bonus-texte`), ses paliers sur une ligne, et ce qu'il donne à l'île du joueur avec le membre retenu et son niveau, ou ce qu'il lui donnerait pour un personnage qui n'est pas posé, ou ce qui manque (« aucun membre Agriculteur niv. 10 »). Pour une apparence sans bonus, elle disparaît. À la pose d'un personnage à bonus, un message en plus de `type-change` donne le bonus (ou dit qu'il est en pause), et Jake joue la réaction `bonus.reaction` avec la réplique `types.<ID>.bonus-replique`. Sans PlaceholderAPI, tous les bonus valent 0 (un avertissement en console).
 
 ### Performances
 
@@ -78,7 +88,7 @@ Le plugin garde lui-même ses Jake (`jakes.yml`) ; ils ne sont dessinés que là
 ## Dépendances
 
 - Obligatoires : `SuperiorSkyblock2`, `FancyNpcs` (corps de secours), `packetevents` (textes, bulles, zone cliquable)
-- Optionnelles : `BlockDisplayCreator` (corps « modèle » ; sans lui, le corps de secours), `PlaceholderAPI` (alerte, conditions, placeholders), `HeadDatabase` (tête de Jake `hdb-<id>` dans les menus)
+- Optionnelles : `BlockDisplayCreator` (corps « modèle » ; sans lui, le corps de secours), `PlaceholderAPI` (alerte, conditions, placeholders, niveaux du bonus d'île), `HeadDatabase` (tête de Jake `hdb-<id>` dans les menus)
 
 ## Commandes
 
@@ -92,7 +102,7 @@ Le plugin garde lui-même ses Jake (`jakes.yml`) ; ils ne sont dessinés que là
 | `/jake type [apparence]` | — | Choix de l'apparence. | `shislandjake.use` et les droits de l'apparence |
 | `/jake discret` | — | Jake discret pour soi, ou qui parle de nouveau. | `shislandjake.use` |
 | `/shislandjake reload` | — | Recharge `config.yml` (réactions comprises) et `messages.yml` ; un fichier invalide est refusé et nommé. | `shislandjake.admin.reload` |
-| `/shislandjake info [joueur]` | — | Nombre de Jake, ou le Jake de l'île d'un joueur (et ce qui le dessine). | `shislandjake.admin.info` |
+| `/shislandjake info [joueur]` | — | Nombre de Jake, ou le Jake de l'île d'un joueur (et ce qui le dessine), avec le calcul de son bonus d'île fait sur le moment (apparence, effet, membre retenu, niveau, bonus). | `shislandjake.admin.info` |
 | `/shislandjake delete [joueur]` | — | Retire le Jake de l'île où l'on est (ou d'un joueur) ; il revient au prochain `/jake`. | `shislandjake.admin.delete` |
 | `/shislandjake stats` | — | Durée des tâches de Jake sur la dernière minute (suivi, regard, réactions, bulles ; le temps des réactions d'approche et des scènes est compté aussi dans « suivi »). | `shislandjake.admin.stats` |
 | `/shislandjake react <joueur> <réaction> [texte]` | — | Joue une réaction pour ce joueur ; le texte remplace la réplique. Ne répond rien, qu'elle joue ou soit abandonnée. | `shislandjake.admin.react` |
@@ -116,7 +126,7 @@ Le texte donné à `react` ou `say` est pris tel quel (l'appelant lit ses placeh
 | `shislandjake.type.vindicator` | Jake en vindicateur. | `op` |
 | `shislandjake.type.wandering_trader` | Jake en marchand ambulant. | `op` |
 | `shislandjake.type.witch` | Jake en sorcière (Jakie). | `op` |
-| `shislandjake.personnages` | Utiliser les apparences obtenues (`apparences.permission-usage`), donné aux grades VIP et plus. | `op` |
+| `shislandjake.personnages` | Utiliser les apparences obtenues (`apparences.permission-usage`), donné aux grades VIP et plus ; une apparence qui a son propre `types.<ID>.permission-usage` ne le demande pas. | `op` |
 | `shislandjake.bypass` | Cliquer sur le Jake de n'importe quelle île. | `op` |
 | `shislandjake.admin` | Toutes les sous-commandes de `/shislandjake`, `shislandjake.bypass` et `shislandjake.type.*` (parent des six suivantes). | `op` |
 | `shislandjake.admin.reload` | `/shislandjake reload`. | `op` |
@@ -132,15 +142,28 @@ Les droits des apparences sont `op` par défaut : les joueurs les reçoivent par
 
 `%shislandjake_type%`, `%shislandjake_type_nom%`, `%shislandjake_nom%`, `%shislandjake_visible%` : le Jake de l'île du joueur. `%shislandjake_discret%` : `oui` si le joueur a rendu Jake discret.
 
+Bonus d'île, pour l'île du joueur (connecté ou non), lus dans la mémoire du plugin :
+
+| Placeholder | Valeur |
+|---|---|
+| `%shislandjake_bonus_<effet>%` | Bonus en % de l'île pour cet effet : `5`, `7.5`, `0` (l'apparence posée ne le donne pas, bonus en pause, pas d'île). |
+| `%shislandjake_bonus_<effet>_texte%` | Sa forme de `messages.yml` (`placeholders.bonus-texte`, par exemple « Capucine +5 % ») ; vide à 0. |
+| `%shislandjake_bonus_effet%` | Effet de l'apparence posée (vide si elle n'en donne pas). |
+| `%shislandjake_bonus_valeur%` | Son bonus en %. |
+| `%shislandjake_bonus_joueur%` | Le membre au meilleur niveau. |
+| `%shislandjake_bonus_niveau%` | Son niveau. |
+
+Un effet ne peut pas s'appeler `effet`, `valeur`, `joueur` ni `niveau` (refusé au chargement, avec un avertissement).
+
 ## Configuration
 
 Fichiers par défaut, avec des valeurs d'exemple. Cliquez sur un fichier pour l'ouvrir :
 
 <pre>
 plugins/SHIslandJake/
-├── <a href="src/main/resources/config.yml">config.yml</a>     place de départ, affichage, textes et bulles, clic, réactions, ambiance, apparences, menus, sons
+├── <a href="src/main/resources/config.yml">config.yml</a>     place de départ, affichage, textes et bulles, clic, réactions, ambiance, apparences, bonus d'île, menus, sons
 ├── <a href="src/main/resources/messages.yml">messages.yml</a>   messages du chat, nom et alerte, format des bulles, répliques, menus, noms des apparences
-├── <a href="src/main/resources/LISEZ-MOI.txt">LISEZ-MOI.txt</a>  guide du staff, réécrit à chaque démarrage : ajouter un personnage, une réaction, faire réagir Jake, basculer les îles
+├── <a href="src/main/resources/LISEZ-MOI.txt">LISEZ-MOI.txt</a>  guide du staff, réécrit à chaque démarrage : ajouter un personnage, une réaction, faire réagir Jake, basculer les îles, bonus d'île
 └── jakes.yml       le Jake de chaque île (écrit par le plugin)
 </pre>
 

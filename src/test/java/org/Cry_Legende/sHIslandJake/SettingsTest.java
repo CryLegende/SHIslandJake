@@ -159,6 +159,131 @@ class SettingsTest {
     }
 
     @Test
+    void bonusEtDroitDUsageParApparence() throws Exception {
+        List<String> avertissements = new ArrayList<>();
+        Map<String, ApparencesLues.Brute> types = lire("""
+                types:
+                  AGRICULTEUR:
+                    modele: JAKE_agriculteur
+                    obtention:
+                      - "%shjobs_player_level_agriculteur% >= 10"
+                    permission-usage: ""
+                    bonus:
+                      effet: CULTURES
+                      niveau: "%shjobs_player_level_agriculteur%"
+                      paliers:
+                        50: 10
+                        10: 5
+                        25: 7.5
+                  ARTISAN:
+                    modele: JAKE_artisan
+                    permission-usage: shislandjake.artisan
+                  AVENTURIER:
+                    modele: JAKE_aventurier
+                """, avertissements);
+        assertTrue(avertissements.isEmpty(), avertissements.toString());
+        ApparencesLues.Brute a = types.get("AGRICULTEUR");
+        // écrite vide : l'obtention suffit, sans le droit commun
+        assertEquals("", a.permissionUsage());
+        assertEquals("cultures", a.bonus().effet(), "l'effet est mis en minuscules");
+        assertEquals("%shjobs_player_level_agriculteur%", a.bonus().niveau());
+        assertEquals(List.of(10.0, 25.0, 50.0), List.copyOf(a.bonus().paliers().keySet()));
+        assertEquals(7.5, a.bonus().paliers().get(25.0));
+        assertEquals("shislandjake.artisan", types.get("ARTISAN").permissionUsage());
+        assertEquals(null, types.get("ARTISAN").bonus());
+        // absente : le droit commun (apparences.permission-usage)
+        assertEquals(null, types.get("AVENTURIER").permissionUsage());
+        assertEquals(null, types.get("AVENTURIER").bonus());
+        // le droit d'usage vide de l'apparence : obtenue = utilisable
+        assertEquals(Settings.Etat.DISPONIBLE, Obtention.etat("", a.obtention(), d -> false,
+                t -> t.replace("%shjobs_player_level_agriculteur%", "10"), a.permissionUsage()));
+    }
+
+    @Test
+    void bonusMalEcritNommeEtRefuse() throws Exception {
+        List<String> avertissements = new ArrayList<>();
+        Map<String, ApparencesLues.Brute> types = lire("""
+                types:
+                  RESERVE:
+                    modele: A
+                    bonus:
+                      effet: valeur
+                      niveau: "%n%"
+                      paliers:
+                        10: 5
+                  ESPACE:
+                    modele: B
+                    bonus:
+                      effet: "pousse rapide"
+                      niveau: "%n%"
+                      paliers:
+                        10: 5
+                  SANSNIVEAU:
+                    modele: C
+                    bonus:
+                      effet: peche
+                      paliers:
+                        10: 5
+                  PALIERS:
+                    modele: D
+                    bonus:
+                      effet: fours
+                      niveau: "%n%"
+                      paliers:
+                        dix: 5
+                        20: beaucoup
+                        30: -2
+                        40: 8
+                  VIDE:
+                    modele: E
+                    bonus:
+                      effet: arbres
+                      niveau: "%n%"
+                  PASSECTION:
+                    modele: F
+                    bonus: 5
+                """, avertissements);
+        assertEquals(null, types.get("RESERVE").bonus());
+        assertTrue(avertissements.stream().anyMatch(m -> m.contains("types.RESERVE.bonus.effet")), avertissements.toString());
+        assertEquals(null, types.get("ESPACE").bonus());
+        assertTrue(avertissements.stream().anyMatch(m -> m.contains("types.ESPACE.bonus.effet")), avertissements.toString());
+        assertEquals(null, types.get("SANSNIVEAU").bonus());
+        assertTrue(avertissements.stream().anyMatch(m -> m.contains("types.SANSNIVEAU.bonus.niveau")), avertissements.toString());
+        // les paliers illisibles sont nommés et ignorés, le bon reste
+        assertEquals(Map.of(40.0, 8.0), types.get("PALIERS").bonus().paliers());
+        assertTrue(avertissements.stream().anyMatch(m -> m.contains("types.PALIERS.bonus.paliers.dix")), avertissements.toString());
+        assertTrue(avertissements.stream().anyMatch(m -> m.contains("types.PALIERS.bonus.paliers.20")), avertissements.toString());
+        assertTrue(avertissements.stream().anyMatch(m -> m.contains("types.PALIERS.bonus.paliers.30")), avertissements.toString());
+        assertEquals(null, types.get("VIDE").bonus());
+        assertTrue(avertissements.stream().anyMatch(m -> m.contains("types.VIDE.bonus.paliers")), avertissements.toString());
+        assertEquals(null, types.get("PASSECTION").bonus());
+        assertTrue(avertissements.stream().anyMatch(m -> m.contains("types.PASSECTION.bonus")), avertissements.toString());
+        // l'apparence elle-même reste
+        assertTrue(types.containsKey("RESERVE"));
+    }
+
+    @Test
+    void messagesDuJarPourLeBonus() {
+        YamlConfiguration m = YamlConfiguration.loadConfiguration(new InputStreamReader(
+                SettingsTest.class.getResourceAsStream("/messages.yml"), StandardCharsets.UTF_8));
+        for (String etat : List.of("actuel", "disponible", "non-obtenue", "reserve")) {
+            List<String> lignes = m.getStringList("menu.types.type." + etat);
+            int i = lignes.indexOf("{bonus}");
+            assertTrue(i >= 0, etat);
+            // la ligne vide qui suit disparaît avec lui pour une apparence sans bonus
+            assertEquals("", lignes.get(i + 1), etat);
+        }
+        for (String cle : List.of("lignes", "palier", "separateur", "donne", "donnerait", "pause", "pause-autre")) {
+            assertTrue(m.contains("menu.types.bonus." + cle), cle);
+        }
+        for (String cle : List.of("type-bonus", "type-bonus-pause", "bonus-change", "bonus-pause", "info-bonus",
+                "info-bonus-pause", "info-bonus-aucun")) {
+            assertTrue(m.contains("chat." + cle), cle);
+        }
+        assertEquals("{jake} +{valeur} %", m.getString("placeholders.bonus-texte"));
+    }
+
+    @Test
     void configurationDuJar() {
         List<String> avertissements = new ArrayList<>();
         YamlConfiguration c = YamlConfiguration.loadConfiguration(new InputStreamReader(
@@ -172,5 +297,12 @@ class SettingsTest {
         assertEquals("AVENTURIER", c.getString("jake.type"));
         assertTrue(types.get("AVENTURIER").obtention().isEmpty() && types.get("AVENTURIER").permission().isEmpty());
         assertEquals(List.of("respire", "respire2"), types.get("AVENTURIER").vie());
+        // l'Aventurier ne donne pas de bonus ; la section « bonus » a ses réglages
+        assertEquals(null, types.get("AVENTURIER").bonus());
+        assertTrue(c.getInt("bonus.relecture-minutes") > 0);
+        assertTrue(c.getInt("bonus.iles-par-tick") > 0);
+        assertTrue(c.getStringList("bonus.commandes-changement").isEmpty(), "exemple public : aucune commande");
+        // la réaction de la pose existe
+        assertTrue(c.getConfigurationSection("reactions." + c.getString("bonus.reaction")) != null);
     }
 }
