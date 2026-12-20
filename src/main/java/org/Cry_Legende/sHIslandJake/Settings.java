@@ -209,6 +209,12 @@ public final class Settings {
     /** Réaction jouée à la pose d'une apparence à bonus ; vide = aucune. */
     public final String bonusReaction;
     public final long bonusReactionTicks;
+    /** L'annonce d'un changement de bonus part ces ticks après le dernier changement de l'île. */
+    public final int bonusRegroupementTicks;
+    /** Nouvel essai d'une île dont un niveau de membre était illisible, en ticks. */
+    public final long bonusEssaiTicks;
+    /** Attente au plus des îles au niveau illisible avant les « commandes-pret », en ticks. */
+    public final int bonusAttentePretTicks;
 
     Settings(FileConfiguration c, Logger log) {
         types = Collections.unmodifiableMap(readTypes(c.getConfigurationSection("types"), log));
@@ -395,6 +401,9 @@ public final class Settings {
         }
         bonusReaction = reaction;
         bonusReactionTicks = Math.max(1L, c.getLong("bonus.reaction-delai-ticks", 10));
+        bonusRegroupementTicks = Math.max(0, c.getInt("bonus.regroupement-ticks", 40));
+        bonusEssaiTicks = Math.max(20L, Math.round(c.getDouble("bonus.nouvel-essai-secondes", 10) * 20));
+        bonusAttentePretTicks = (int) Math.max(0, Math.round(c.getDouble("bonus.attente-pret-secondes", 120) * 20));
     }
 
     /** Commandes de console, sans « / » devant ni lignes vides. */

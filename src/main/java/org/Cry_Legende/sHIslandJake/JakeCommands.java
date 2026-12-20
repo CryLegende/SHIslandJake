@@ -218,14 +218,18 @@ final class JakeCommands {
         plugin.sound(player, plugin.settings().soundSuccess);
         plugin.messages().send(player, "type-change", "type", typeName);
         if (type.bonus() != null) {
-            // le bonus vient d'être recalculé par le changement d'apparence
+            // le bonus vient d'être recalculé par le changement d'apparence ; un niveau illisible le laisse en attente :
+            // le joueur l'apprendra par le message commun, quand il sera lu
             BonusCalcul.Entree bonus = plugin.bonus().entree(jake.island());
+            boolean inconnu = plugin.bonus().inconnue(jake.island());
             if (bonus == null || !bonus.apparence().equals(type.id())) {
                 bonus = new BonusCalcul.Entree(type.id(), type.bonus().effet(), 0, "", 0);
             }
-            plugin.messages().send(player, bonus.valeur() > 0 ? "type-bonus" : "type-bonus-pause",
-                    plugin.bonus().jetons(bonus));
-            plugin.bonus().reactionPose(player, type, bonus);
+            if (!inconnu) {
+                plugin.messages().send(player, bonus.valeur() > 0 ? "type-bonus" : "type-bonus-pause",
+                        plugin.bonus().jetons(bonus));
+            }
+            plugin.bonus().reactionPose(player, type, inconnu ? null : bonus);
         }
         return true;
     }
@@ -421,7 +425,12 @@ final class JakeCommands {
         // calculé de nouveau ici : la ligne montre ce que l'île a vraiment, et le bonus rangé suit
         Settings.Apparence a = plugin.settings().apparence(d.type());
         BonusCalcul.Entree bonus = plugin.bonus().recalculer(island.getUniqueId(), null);
-        if (a.bonus() == null || bonus == null) {
+        if (a.bonus() != null && plugin.bonus().inconnue(island.getUniqueId())) {
+            BonusCalcul.Calcul calcul = plugin.bonus().calculer(island.getIslandMembers(true), a);
+            plugin.messages().send(sender, "info-bonus-inconnu", "apparence", a.id(), "effet", a.bonus().effet(),
+                    "inconnus", String.valueOf(calcul.inconnus()), "joueur", calcul.entree().joueur(),
+                    "niveau", BonusCalcul.affiche(calcul.entree().niveau()));
+        } else if (a.bonus() == null || bonus == null) {
             plugin.messages().send(sender, "info-bonus-aucun", "apparence", a.id());
         } else {
             plugin.messages().send(sender, bonus.valeur() > 0 ? "info-bonus" : "info-bonus-pause",

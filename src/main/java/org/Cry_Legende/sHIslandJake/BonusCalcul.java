@@ -37,12 +37,22 @@ final class BonusCalcul {
         }
     }
 
-    /** Un membre de l'île : son pseudo et le texte lu pour lui (le niveau, ou n'importe quoi d'illisible). */
+    /**
+     * Un membre de l'île : son pseudo et le texte lu pour lui. Un texte qui n'est pas un nombre (« Chargement... »,
+     * placeholder rendu tel quel, null) est un niveau inconnu.
+     */
     record Membre(String nom, String lu) {
     }
 
-    /** Le membre retenu (pseudo vide s'il n'y en a aucun) et son niveau. */
-    record Meilleur(String nom, double niveau) {
+    /** Le membre retenu parmi ceux dont le niveau est connu (pseudo vide si aucun), son niveau, et les inconnus. */
+    record Meilleur(String nom, double niveau, int inconnus) {
+    }
+
+    /**
+     * Résultat d'un calcul : le bonus, et s'il est décidé. Il ne l'est pas quand un niveau est inconnu et que les
+     * membres connus restent sous le plus haut palier (l'inconnu pourrait donner plus) : il faut relire plus tard.
+     */
+    record Calcul(Entree entree, boolean decide, int inconnus) {
     }
 
     /**
@@ -60,21 +70,29 @@ final class BonusCalcul {
         return effet != null && EFFET.matcher(effet).matches() && !NOMS_RESERVES.contains(effet);
     }
 
-    /** Le membre au plus haut niveau ; un texte illisible vaut 0, à égalité le premier de la liste reste. */
+    /**
+     * Le membre au plus haut niveau parmi ceux dont le niveau se lit ; à égalité le premier de la liste reste. Les
+     * niveaux illisibles sont comptés à part.
+     */
     static Meilleur meilleur(List<Membre> membres) {
         String nom = "";
         double niveau = 0;
         boolean trouve = false;
+        int inconnus = 0;
         for (Membre m : membres) {
             OptionalDouble lu = Num.parse(m.lu());
-            double n = lu.isPresent() ? lu.getAsDouble() : 0;
+            if (lu.isEmpty()) {
+                inconnus++;
+                continue;
+            }
+            double n = lu.getAsDouble();
             if (!trouve || n > niveau) {
                 nom = m.nom() == null ? "" : m.nom();
                 niveau = n;
                 trouve = true;
             }
         }
-        return new Meilleur(nom, niveau);
+        return new Meilleur(nom, niveau, inconnus);
     }
 
     /** Bonus du plus haut palier atteint par ce niveau ; 0 sous le premier palier. */
@@ -83,10 +101,15 @@ final class BonusCalcul {
         return palier == null ? 0 : palier.getValue();
     }
 
-    /** Le bonus d'une île pour cette apparence, d'après ce qui a été lu pour chacun de ses membres. */
-    static Entree calculer(String apparence, Regle regle, List<Membre> membres) {
+    /**
+     * Le bonus d'une île pour cette apparence, d'après ce qui a été lu pour chacun de ses membres. Décidé si tous les
+     * niveaux sont connus, ou si un membre connu atteint déjà le plus haut palier.
+     */
+    static Calcul calculer(String apparence, Regle regle, List<Membre> membres) {
         Meilleur m = meilleur(membres);
-        return new Entree(apparence, regle.effet(), valeur(regle.paliers(), m.niveau()), m.nom(), m.niveau());
+        boolean decide = m.inconnus() == 0 || m.niveau() >= regle.paliers().lastKey();
+        return new Calcul(new Entree(apparence, regle.effet(), valeur(regle.paliers(), m.niveau()), m.nom(), m.niveau()),
+                decide, m.inconnus());
     }
 
     /** L'effet ou la valeur a changé (une entrée absente vaut un effet vide et 0). */

@@ -519,6 +519,8 @@ types:
 # placeholders %shislandjake_bonus_...% : d'autres plugins les lisent pour accélérer ce qui va avec. Il est recalculé
 # quand l'apparence change, quand un membre entre, part ou est exclu, quand le chef change, à la connexion d'un membre,
 # à chaque relecture, au démarrage et au rechargement. Demande PlaceholderAPI (sans lui, tous les bonus valent 0).
+# Un niveau illisible (pas encore chargé, placeholder rendu tel quel) est inconnu, jamais 0 : si les autres membres
+# ne suffisent pas à décider (aucun n'atteint le plus haut palier), l'île garde son bonus d'avant et elle est relue.
 bonus:
   # Minutes entre deux relectures des îles dont l'apparence posée donne un bonus (un membre a pu monter de niveau).
   relecture-minutes: 5
@@ -526,14 +528,26 @@ bonus:
   delai-connexion-secondes: 5
   # Îles calculées par tick quand toutes sont relues (démarrage, rechargement, relecture).
   iles-par-tick: 10
-  # Commandes de console lancées quand l'effet ou la valeur du bonus d'une île change, jamais pendant le premier
-  # calcul après le démarrage. {ile} = identifiant de l'île, {chef} = pseudo de son chef, {effet} et {valeur} = le
-  # nouveau bonus (effet vide et 0 quand l'apparence posée n'en donne pas), {ancien-effet} et {ancienne-valeur} =
-  # celui d'avant. Par exemple « shameliorations actualiser {chef} ».
+  # Commandes de console lancées quand l'effet ou la valeur du bonus d'une île change (une fois par série de
+  # changements, voir regroupement-ticks), jamais pendant le premier calcul après le démarrage. {ile} = identifiant de
+  # l'île, {chef} = pseudo de son chef, {effet} et {valeur} = le nouveau bonus (effet vide et 0 quand l'apparence posée
+  # n'en donne pas), {ancien-effet} et {ancienne-valeur} = le dernier annoncé. Par exemple
+  # « shameliorations actualiser {chef} ».
   commandes-changement:
+  # Ticks entre le dernier changement du bonus d'une île et son annonce (commandes-changement, message aux membres) :
+  # des changements rapprochés (apparences essayées l'une après l'autre) ne font qu'une annonce, et aucune si l'île
+  # revient au bonus déjà annoncé. Le bonus lui-même, ses placeholders et le message au joueur qui pose changent tout
+  # de suite.
+  regroupement-ticks: 40
   # Commandes de console lancées une fois, quand le premier calcul de toutes les îles est fini après le démarrage
   # (avant, les placeholders du bonus valent 0). Par exemple « shameliorations actualiser tout ».
   commandes-pret:
+  # Secondes avant de relire une île dont un niveau de membre était illisible (et que les autres ne suffisaient pas à
+  # décider).
+  nouvel-essai-secondes: 10
+  # Les commandes-pret attendent qu'aucune île n'ait plus de niveau illisible, au plus ce nombre de secondes après le
+  # premier calcul de toutes les îles ; ensuite elles partent quand même, avec un avertissement en console.
+  attente-pret-secondes: 120
   # Réaction (section « reactions ») jouée pour le joueur qui pose une apparence à bonus, avec la réplique
   # types.<ID>.bonus-replique de messages.yml (sans elle, celles de la réaction). Vide = la réplique seule, dans une
   # bulle.

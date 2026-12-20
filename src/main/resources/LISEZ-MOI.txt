@@ -224,9 +224,17 @@ Le bonus de chaque île est gardé en mémoire. Il est recalculé quand le perso
 un membre entre, part ou est exclu, quand le chef change, quand un membre se connecte, toutes
 les « bonus.relecture-minutes », au démarrage et à /shislandjake reload. Quand il change, les
 commandes de « bonus.commandes-changement » partent (par exemple pour qu'un autre plugin relise
-le bonus), et les membres connectés reçoivent le message bonus-change ou bonus-pause. Au
-démarrage, les commandes de « bonus.commandes-pret » partent une fois, quand toutes les îles
-sont calculées.
+le bonus), et les membres connectés reçoivent le message bonus-change ou bonus-pause. Cette
+annonce part « bonus.regroupement-ticks » après le dernier changement : un joueur qui essaie
+plusieurs personnages de suite ne lance qu'une annonce, et aucune s'il revient au bonus déjà
+annoncé. Au démarrage, les commandes de « bonus.commandes-pret » partent une fois, quand toutes
+les îles sont calculées.
+
+Un niveau illisible (pas encore chargé, ou placeholder rendu tel quel) ne compte pas pour 0 : il
+est inconnu. Si les autres membres ne suffisent pas à décider, l'île garde son bonus d'avant et
+elle est relue au bout de « bonus.nouvel-essai-secondes ». Au démarrage, les commandes-pret
+attendent ces îles, au plus « bonus.attente-pret-secondes » ; ensuite elles partent quand même
+et la console dit combien d'îles restent à lire.
 
 Les placeholders, pour l'île d'un joueur, connecté ou non :
 

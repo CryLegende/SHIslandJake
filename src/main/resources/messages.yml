@@ -35,8 +35,9 @@ chat:
   # La même, quand aucun membre n'atteint le premier palier. {metier} = types.<ID>.bonus-metier (sans lui, le nom de
   # l'apparence), {seuil} = niveau du premier palier.
   type-bonus-pause: '&7&l« &6&lSH &8&l» &7Bonus en &6pause&7, il faut un membre &6{metier} niv. {seuil}&7.'
-  # Aux membres connectés quand le bonus de leur île change (mêmes jetons ; pas à celui qui vient de poser
-  # l'apparence, ni au démarrage). Vide = aucun message.
+  # Aux membres connectés quand le bonus de leur île change (mêmes jetons ; une fois par série de changements, voir
+  # config.yml bonus.regroupement-ticks ; pas à celui qui vient de poser l'apparence, ni au démarrage). Vide = aucun
+  # message.
   bonus-change: '&7&l« &a&lSH &8&l» &a{jake} &7donne &a+{valeur} %&7, grâce à &a{joueur}&7.'
   bonus-pause: '&7&l« &6&lSH &8&l» &7Le bonus de &6{jake} &7est en &6pause&7.'
   type-deja: '&7&l« &e&lSH &8&l» &7Jake est déjà &e{type}&7.'
@@ -70,6 +71,9 @@ chat:
   info-bonus: '&8 • &7Bonus &e{effet} &7de &e{apparence} &7à &e+{valeur} %&7, &e{joueur} &7niv. &e{niveau}&7.'
   info-bonus-pause: '&8 • &7Bonus &e{effet} &7de &e{apparence} &7en &6pause&7, &e{joueur} &7niv. &e{niveau} &7sur {seuil}.'
   info-bonus-aucun: '&8 • &7L''apparence &e{apparence} &7ne donne pas de bonus d''île.'
+  # Un niveau de membre est illisible et les autres ne suffisent pas : le bonus attend un nouvel essai. {inconnus} =
+  # membres au niveau illisible, {joueur} et {niveau} = meilleur membre lisible.
+  info-bonus-inconnu: '&8 • &7Bonus &e{effet} &7de &e{apparence} &7en attente, &e{inconnus} &7niveau(x) illisible(s), meilleur lisible &e{joueur} &7niv. &e{niveau}&7.'
   joueur-sans-ile: '&7&l« &c&lSH &8&l» &c{joueur} &7n''a pas d''île.'
   aucune-ile-ici: '&7&l« &c&lSH &8&l» &7Vous n''êtes sur &caucune île&7.'
   supprime: '&7&l« &a&lSH &8&l» &7Jake de l''île &aretiré&7 ; il reviendra au prochain &a/jake &7d''un membre.'
@@ -376,6 +380,8 @@ menu:
       # types.<ID>.bonus-metier, {seuil} = niveau du premier palier.
       pause: '&6En pause&7, aucun membre {metier} niv. {seuil}'
       pause-autre: '&7Il faut un membre {metier} niv. {seuil}'
+      # {ile} quand le niveau d'un membre n'est pas encore lisible (un nouvel essai est prévu).
+      inconnu: '&7Calcul en cours, revenez dans un instant'
     # Flèches, seulement quand les cartes ne tiennent pas sur une page. {page}, {pages}.
     page-precedente:
       nom: '&e← Page précédente'

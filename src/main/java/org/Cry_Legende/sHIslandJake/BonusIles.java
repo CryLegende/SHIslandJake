@@ -10,6 +10,7 @@ import org.bukkit.scheduler.BukkitTask;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -25,8 +26,13 @@ import java.util.logging.Level;
  * <p>
  * Toutes les îles sont relues au démarrage, au rechargement et toutes les « relecture-minutes », étalées sur plusieurs
  * ticks ; une île seule l'est à chaque changement d'apparence, de membres ou de chef, et à la connexion d'un membre.
- * Quand l'effet ou la valeur d'une île change, les commandes « commandes-changement » partent et les membres connectés
- * sont prévenus, sauf pendant le premier calcul après le démarrage, à la fin duquel partent les « commandes-pret ».
+ * Un niveau illisible est inconnu : si les autres membres ne suffisent pas à décider, l'île garde son bonus d'avant
+ * et sera relue après « nouvel-essai-secondes ».
+ * <p>
+ * Quand le bonus d'une île change, l'annonce (commandes « commandes-changement », message aux membres connectés) part
+ * « regroupement-ticks » après le dernier changement, si l'état final diffère du dernier annoncé. Rien n'est annoncé
+ * pendant le premier calcul après le démarrage : à sa fin, quand plus aucune île n'attend un niveau lisible (ou après
+ * « attente-pret-secondes »), partent les « commandes-pret ».
  */
 final class BonusIles {
 
@@ -34,11 +40,18 @@ final class BonusIles {
     private final Map<UUID, BonusCalcul.Entree> cache = new ConcurrentHashMap<>();
     /** Îles qui restent à calculer dans le passage en cours (fil principal). */
     private final Deque<UUID> file = new ArrayDeque<>();
+    private final AnnoncesBonus annonces = new AnnoncesBonus();
+    /** Îles dont un niveau est illisible et que les autres membres ne suffisent pas à décider : leur nouvel essai. */
+    private final Map<UUID, BukkitTask> essais = new HashMap<>();
     private final Signalements erreurs = new Signalements();
     private BukkitTask passage;
     private BukkitTask relecture;
-    /** Le premier calcul de toutes les îles est fini : les changements sont annoncés. */
+    /** Chaque tick, tant qu'une annonce attend ou que les « commandes-pret » attendent des îles. */
+    private BukkitTask horloge;
+    /** Les « commandes-pret » sont parties : les changements sont annoncés. */
     private boolean pret;
+    /** Tick de la fin du premier passage complet ; -1 tant qu'il tourne. */
+    private int finPremierPassage = -1;
     private boolean papiSignale;
 
     BonusIles(SHIslandJake plugin) {
@@ -56,15 +69,22 @@ final class BonusIles {
         lancerPassage();
     }
 
+    /**
+     * Arrêt du plugin : tout ce qui est prévu est annulé, les annonces en attente sont abandonnées (au démarrage
+     * suivant, le premier calcul et les « commandes-pret » remettent tout d'accord).
+     */
     void arreter() {
-        if (passage != null) {
-            passage.cancel();
-            passage = null;
+        for (BukkitTask tache : new BukkitTask[]{passage, relecture, horloge}) {
+            if (tache != null) {
+                tache.cancel();
+            }
         }
-        if (relecture != null) {
-            relecture.cancel();
-            relecture = null;
-        }
+        passage = null;
+        relecture = null;
+        horloge = null;
+        essais.values().forEach(BukkitTask::cancel);
+        essais.clear();
+        annonces.abandonner();
         file.clear();
     }
 
@@ -98,23 +118,59 @@ final class BonusIles {
 
     private void avancer() {
         for (int n = plugin.settings().bonusIlesParTick; n > 0 && !file.isEmpty(); n--) {
-            UUID ile = file.poll();
-            try {
-                recalculer(ile, null);
-            } catch (RuntimeException e) {
-                signaler("passage", "Bonus de l'île " + ile + " impossible à calculer", e);
-            }
+            recalculerSur(file.poll());
         }
-        if (!file.isEmpty()) {
+        if (!file.isEmpty() || passage == null) {
             return;
         }
         passage.cancel();
         passage = null;
-        if (!pret) {
-            pret = true;
-            for (String commande : plugin.settings().bonusCommandesPret) {
-                console(commande);
+        if (!pret && finPremierPassage < 0) {
+            finPremierPassage = Bukkit.getCurrentTick();
+            reveiller();
+        }
+    }
+
+    /** L'horloge tourne tant qu'une annonce attend, ou que les « commandes-pret » attendent. */
+    private void reveiller() {
+        if (horloge == null && plugin.isEnabled()) {
+            horloge = Bukkit.getScheduler().runTaskTimer(plugin, this::tic, 1L, 1L);
+        }
+    }
+
+    private void tic() {
+        int tick = Bukkit.getCurrentTick();
+        for (AnnoncesBonus.Annonce a : annonces.echues(tick, cache::get)) {
+            try {
+                annoncer(a);
+            } catch (RuntimeException e) {
+                signaler("annonce", "Annonce du bonus de l'île " + a.ile() + " impossible", e);
             }
+        }
+        if (!pret && finPremierPassage >= 0) {
+            Settings s = plugin.settings();
+            switch (AnnoncesBonus.pret(essais.size(), tick - finPremierPassage, s.bonusAttentePretTicks)) {
+                case PRET -> pret();
+                case LIMITE -> {
+                    plugin.getLogger().warning(essais.size() + " île(s) ont encore un niveau de membre illisible après "
+                            + Math.round(s.bonusAttentePretTicks / 20.0) + " s : bonus.commandes-pret part quand même ;"
+                            + " leur bonus sera annoncé quand il sera lu.");
+                    pret();
+                }
+                case ATTENDRE -> {
+                }
+            }
+        }
+        if (horloge != null && annonces.vide() && (pret || finPremierPassage < 0)) {
+            horloge.cancel();
+            horloge = null;
+        }
+    }
+
+    private void pret() {
+        pret = true;
+        for (String commande : plugin.settings().bonusCommandesPret) {
+            console(commande);
         }
     }
 
@@ -140,9 +196,11 @@ final class BonusIles {
         }, plugin.settings().bonusConnexionTicks);
     }
 
-    /** Île dissoute : son bonus est oublié, sans commandes. */
+    /** Île dissoute : son bonus est oublié, son annonce en attente et son nouvel essai annulés, sans commandes. */
     void oublier(UUID ile) {
         cache.remove(ile);
+        annonces.oublier(ile);
+        annulerEssai(ile);
     }
 
     private void recalculerSur(UUID ile) {
@@ -160,22 +218,40 @@ final class BonusIles {
         return ile == null ? null : cache.get(ile);
     }
 
+    /** Un niveau de membre de cette île est illisible : son bonus n'est pas encore décidé, un nouvel essai est prévu. */
+    boolean inconnue(UUID ile) {
+        return essais.containsKey(ile);
+    }
+
     /**
-     * Recalcule le bonus de l'île (fil principal) et le range ; s'il a changé, les commandes partent et les membres
-     * connectés sont prévenus (sauf {@code auteur}, qui l'apprend autrement). Renvoie le nouveau bonus, null = aucun.
+     * Recalcule le bonus de l'île (fil principal) et le range ; s'il a changé, son annonce est prévue (le joueur
+     * {@code auteur}, qui l'apprend autrement, n'aura pas le message commun). Si un niveau est illisible et que les
+     * autres ne suffisent pas, rien ne change et un nouvel essai est prévu. Renvoie le bonus rangé, null = aucun.
      */
     BonusCalcul.Entree recalculer(UUID ile, UUID auteur) {
         Island island = plugin.islands().byId(ile);
         if (island == null) {
-            cache.remove(ile);
+            oublier(ile);
             return null;
         }
         Jake jake = plugin.registry().get(ile);
         Settings.Apparence a = jake == null ? null : plugin.settings().apparence(jake.data().type());
-        BonusCalcul.Entree nouvelle = a == null || a.bonus() == null ? null : calculer(island.getIslandMembers(true), a);
+        BonusCalcul.Entree nouvelle = null;
+        if (a != null && a.bonus() != null) {
+            BonusCalcul.Calcul calcul = calculer(island.getIslandMembers(true), a);
+            if (!calcul.decide()) {
+                reessayer(ile);
+                return cache.get(ile);
+            }
+            nouvelle = calcul.entree();
+        }
+        annulerEssai(ile);
         BonusCalcul.Entree ancienne = nouvelle == null ? cache.remove(ile) : cache.put(ile, nouvelle);
-        if (pret && BonusCalcul.change(ancienne, nouvelle)) {
-            annoncer(island, ancienne, nouvelle, auteur);
+        if (!pret) {
+            annonces.sansAnnonce(ile, nouvelle);
+        } else if (BonusCalcul.change(ancienne, nouvelle)) {
+            annonces.changement(ile, Bukkit.getCurrentTick(), plugin.settings().bonusRegroupementTicks, auteur);
+            reveiller();
         }
         return nouvelle;
     }
@@ -184,7 +260,7 @@ final class BonusIles {
      * Ce que cette apparence donnerait avec ces membres (fil principal), sans rien ranger. L'apparence doit avoir un
      * bonus.
      */
-    BonusCalcul.Entree calculer(List<SuperiorPlayer> membres, Settings.Apparence a) {
+    BonusCalcul.Calcul calculer(List<SuperiorPlayer> membres, Settings.Apparence a) {
         BonusCalcul.Regle regle = a.bonus();
         boolean papi = Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI");
         if (!papi && !papiSignale) {
@@ -194,12 +270,13 @@ final class BonusIles {
         }
         List<BonusCalcul.Membre> lus = new ArrayList<>(membres.size());
         for (SuperiorPlayer membre : membres) {
-            String lu = "";
+            // sans PlaceholderAPI, aucun niveau ne sera jamais lu : 0, et non inconnu (rien à attendre)
+            String lu = "0";
             if (papi) {
                 try {
                     lu = PlaceholderAPI.setPlaceholders(membre.asOfflinePlayer(), regle.niveau());
                 } catch (RuntimeException e) {
-                    // niveau illisible = 0, comme un texte qui n'est pas un nombre
+                    lu = null;
                     signaler("niveau", "Lecture de « " + regle.niveau() + " » pour " + membre.getName() + " impossible", e);
                 }
             }
@@ -208,26 +285,52 @@ final class BonusIles {
         return BonusCalcul.calculer(a.id(), regle, lus);
     }
 
+    /** Nouvel essai de l'île après « nouvel-essai-secondes » (un seul prévu à la fois). */
+    private void reessayer(UUID ile) {
+        if (essais.containsKey(ile) || !plugin.isEnabled()) {
+            return;
+        }
+        essais.put(ile, Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            essais.remove(ile);
+            recalculerSur(ile);
+        }, plugin.settings().bonusEssaiTicks));
+    }
+
+    private void annulerEssai(UUID ile) {
+        BukkitTask essai = essais.remove(ile);
+        if (essai != null) {
+            essai.cancel();
+        }
+    }
+
     //ANNONCES----------
 
-    private void annoncer(Island island, BonusCalcul.Entree ancienne, BonusCalcul.Entree nouvelle, UUID auteur) {
+    /** Commandes de changement, et message aux membres connectés qui n'ont pas déjà été prévenus. */
+    private void annoncer(AnnoncesBonus.Annonce a) {
+        Island island = plugin.islands().byId(a.ile());
+        if (island == null) {
+            oublier(a.ile());
+            return;
+        }
+        BonusCalcul.Entree avant = a.avant();
+        BonusCalcul.Entree apres = a.apres();
         SuperiorPlayer chef = island.getOwner();
         String nomChef = chef == null || chef.getName() == null ? "" : chef.getName();
         for (String commande : plugin.settings().bonusCommandesChangement) {
             console(Messages.replace(commande, "ile", island.getUniqueId().toString(), "chef", nomChef,
-                    "effet", nouvelle == null ? "" : nouvelle.effet(),
-                    "valeur", BonusCalcul.nombre(nouvelle == null ? 0 : nouvelle.valeur()),
-                    "ancien-effet", ancienne == null ? "" : ancienne.effet(),
-                    "ancienne-valeur", BonusCalcul.nombre(ancienne == null ? 0 : ancienne.valeur())));
+                    "effet", apres == null ? "" : apres.effet(),
+                    "valeur", BonusCalcul.nombre(apres == null ? 0 : apres.valeur()),
+                    "ancien-effet", avant == null ? "" : avant.effet(),
+                    "ancienne-valeur", BonusCalcul.nombre(avant == null ? 0 : avant.valeur())));
         }
-        if (nouvelle == null) {
+        if (apres == null) {
             return;
         }
-        String cle = nouvelle.valeur() > 0 ? "bonus-change" : "bonus-pause";
-        String[] jetons = jetons(nouvelle);
+        String cle = apres.valeur() > 0 ? "bonus-change" : "bonus-pause";
+        String[] jetons = jetons(apres);
         for (SuperiorPlayer membre : island.getIslandMembers(true)) {
             Player joueur = membre.isOnline() ? membre.asPlayer() : null;
-            if (joueur != null && !joueur.getUniqueId().equals(auteur)) {
+            if (joueur != null && !a.auteurs().contains(joueur.getUniqueId())) {
                 plugin.messages().send(joueur, cle, jetons);
             }
         }

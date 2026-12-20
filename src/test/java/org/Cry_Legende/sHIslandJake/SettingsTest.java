@@ -273,11 +273,12 @@ class SettingsTest {
             // la ligne vide qui suit disparaît avec lui pour une apparence sans bonus
             assertEquals("", lignes.get(i + 1), etat);
         }
-        for (String cle : List.of("lignes", "palier", "separateur", "donne", "donnerait", "pause", "pause-autre")) {
+        for (String cle : List.of("lignes", "palier", "separateur", "donne", "donnerait", "pause", "pause-autre",
+                "inconnu")) {
             assertTrue(m.contains("menu.types.bonus." + cle), cle);
         }
         for (String cle : List.of("type-bonus", "type-bonus-pause", "bonus-change", "bonus-pause", "info-bonus",
-                "info-bonus-pause", "info-bonus-aucun")) {
+                "info-bonus-pause", "info-bonus-aucun", "info-bonus-inconnu")) {
             assertTrue(m.contains("chat." + cle), cle);
         }
         assertEquals("{jake} +{valeur} %", m.getString("placeholders.bonus-texte"));
@@ -301,6 +302,9 @@ class SettingsTest {
         assertEquals(null, types.get("AVENTURIER").bonus());
         assertTrue(c.getInt("bonus.relecture-minutes") > 0);
         assertTrue(c.getInt("bonus.iles-par-tick") > 0);
+        assertEquals(40, c.getInt("bonus.regroupement-ticks"));
+        assertEquals(10, c.getInt("bonus.nouvel-essai-secondes"));
+        assertEquals(120, c.getInt("bonus.attente-pret-secondes"));
         assertTrue(c.getStringList("bonus.commandes-changement").isEmpty(), "exemple public : aucune commande");
         // la réaction de la pose existe
         assertTrue(c.getConfigurationSection("reactions." + c.getString("bonus.reaction")) != null);

@@ -47,28 +47,59 @@ class BonusCalculTest {
                 membre("Ada", "illisible"), membre("Yvon", "32")));
         assertEquals("Lou", m.nom(), "à égalité, le premier de la liste reste");
         assertEquals(32, m.niveau());
-        // un texte illisible vaut 0 ; « 1 234 » et « 2,5 » se lisent
-        assertEquals("Ada", BonusCalcul.meilleur(List.of(membre("Chef", "%shjobs_player_level_agriculteur%"),
-                membre("Ada", "1 234"))).nom());
+        assertEquals(1, m.inconnus(), "un texte illisible est inconnu, pas 0");
+        // « 1 234 » et « 2,5 » se lisent ; le placeholder rendu tel quel est inconnu
+        BonusCalcul.Meilleur brut = BonusCalcul.meilleur(List.of(membre("Chef", "%shjobs_player_level_agriculteur%"),
+                membre("Ada", "1 234")));
+        assertEquals("Ada", brut.nom());
+        assertEquals(1, brut.inconnus());
         assertEquals(2.5, BonusCalcul.meilleur(List.of(membre("Chef", "2,5"))).niveau());
-        BonusCalcul.Meilleur illisibles = BonusCalcul.meilleur(List.of(membre("Chef", ""), membre("Lou", "abc")));
-        assertEquals("Chef", illisibles.nom());
+        BonusCalcul.Meilleur illisibles = BonusCalcul.meilleur(List.of(membre("Chef", "Chargement..."),
+                membre("Lou", null)));
+        assertEquals("", illisibles.nom(), "aucun membre lisible : personne n'est retenu");
         assertEquals(0, illisibles.niveau());
+        assertEquals(2, illisibles.inconnus());
         BonusCalcul.Meilleur personne = BonusCalcul.meilleur(List.of());
         assertEquals("", personne.nom());
-        assertEquals(0, personne.niveau());
+        assertEquals(0, personne.inconnus());
+        // 0 lu est un vrai niveau
+        assertEquals(0, BonusCalcul.meilleur(List.of(membre("Chef", "0"))).inconnus());
     }
 
     @Test
     void entreeDeLIle() {
-        BonusCalcul.Entree e = BonusCalcul.calculer("AGRICULTEUR", CULTURES,
+        BonusCalcul.Calcul c = BonusCalcul.calculer("AGRICULTEUR", CULTURES,
                 List.of(membre("Chef", "4"), membre("Capu", "27")));
-        assertEquals(new BonusCalcul.Entree("AGRICULTEUR", "cultures", 7, "Capu", 27), e);
+        assertTrue(c.decide());
+        assertEquals(new BonusCalcul.Entree("AGRICULTEUR", "cultures", 7, "Capu", 27), c.entree());
         // personne au premier palier : en pause, le meilleur membre est gardé
-        BonusCalcul.Entree pause = BonusCalcul.calculer("AGRICULTEUR", CULTURES, List.of(membre("Chef", "9")));
-        assertEquals(0, pause.valeur());
-        assertEquals("Chef", pause.joueur());
-        assertEquals(9, pause.niveau());
+        BonusCalcul.Calcul pause = BonusCalcul.calculer("AGRICULTEUR", CULTURES, List.of(membre("Chef", "9")));
+        assertTrue(pause.decide());
+        assertEquals(0, pause.entree().valeur());
+        assertEquals("Chef", pause.entree().joueur());
+        assertEquals(9, pause.entree().niveau());
+    }
+
+    @Test
+    void niveauInconnuNeDecidePasSaufAuPlusHautPalier() {
+        // un inconnu pourrait avoir plus que le meilleur connu (27, sous le palier 50) : pas décidé
+        BonusCalcul.Calcul attente = BonusCalcul.calculer("AGRICULTEUR", CULTURES,
+                List.of(membre("Chef", "Chargement..."), membre("Capu", "27")));
+        assertFalse(attente.decide());
+        assertEquals(1, attente.inconnus());
+        // même tout le monde en pause : un inconnu peut atteindre le premier palier
+        assertFalse(BonusCalcul.calculer("AGRICULTEUR", CULTURES,
+                List.of(membre("Chef", "%shjobs_player_level_agriculteur%"), membre("Capu", "3"))).decide());
+        // personne de lisible : pas décidé
+        assertFalse(BonusCalcul.calculer("AGRICULTEUR", CULTURES, List.of(membre("Chef", "Chargement..."))).decide());
+        // un connu au plus haut palier : l'inconnu n'y change rien
+        BonusCalcul.Calcul max = BonusCalcul.calculer("AGRICULTEUR", CULTURES,
+                List.of(membre("Chef", "Chargement..."), membre("Capu", "50")));
+        assertTrue(max.decide());
+        assertEquals(10, max.entree().valeur());
+        assertEquals("Capu", max.entree().joueur());
+        // tout lisible : décidé, même sans membre
+        assertTrue(BonusCalcul.calculer("AGRICULTEUR", CULTURES, List.of()).decide());
     }
 
     @Test

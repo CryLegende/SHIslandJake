@@ -171,6 +171,7 @@ final class JakeMenu implements InventoryHolder {
         Island isl = plugin.islands().byId(island);
         List<SuperiorPlayer> membres = isl == null ? List.of() : isl.getIslandMembers(true);
         BonusCalcul.Entree posee = plugin.bonus().recalculer(island, player.getUniqueId());
+        boolean poseeInconnue = plugin.bonus().inconnue(island);
         for (int i = 0; i < cases.size(); i++) {
             Settings.Apparence type = cartes.get(premiere + i);
             String etat = type.id().equals(actuelle) ? "actuel" : switch (s.etat(player, type)) {
@@ -181,11 +182,20 @@ final class JakeMenu implements InventoryHolder {
             List<String> bonus = List.of();
             if (type.bonus() != null) {
                 boolean estPosee = etat.equals("actuel");
-                BonusCalcul.Entree e = estPosee ? posee : plugin.bonus().calculer(membres, type);
-                if (e == null) {
+                BonusCalcul.Entree e;
+                boolean inconnu;
+                if (estPosee) {
+                    e = posee;
+                    inconnu = poseeInconnue;
+                } else {
+                    BonusCalcul.Calcul calcul = plugin.bonus().calculer(membres, type);
+                    e = calcul.entree();
+                    inconnu = !calcul.decide();
+                }
+                if (e == null || !e.apparence().equals(type.id())) {
                     e = new BonusCalcul.Entree(type.id(), type.bonus().effet(), 0, "", 0);
                 }
-                bonus = bonus(type, e, estPosee);
+                bonus = bonus(type, e, estPosee, inconnu);
             }
             String typeName = m.typeName(type.id());
             ItemStack stack = item(Icons.make(type.icone()), m.text("menu.types.type.nom", "type", typeName,
@@ -216,15 +226,17 @@ final class JakeMenu implements InventoryHolder {
     /**
      * Lignes {bonus} d'une carte (menu.types.bonus.lignes) : {texte} = types.<ID>.bonus-texte (la ligne disparaît s'il
      * manque), {paliers} = les paliers sur une ligne, {ile} = ce que l'apparence donne à l'île du joueur (posée) ou lui
-     * donnerait, ou ce qui manque quand aucun membre n'atteint le premier palier.
+     * donnerait, ce qui manque quand aucun membre n'atteint le premier palier, ou « inconnu » quand un niveau de
+     * membre est illisible pour l'instant.
      */
-    private List<String> bonus(Settings.Apparence type, BonusCalcul.Entree e, boolean posee) {
+    private List<String> bonus(Settings.Apparence type, BonusCalcul.Entree e, boolean posee, boolean inconnu) {
         Messages m = plugin.messages();
         String[] jetons = plugin.bonus().jetons(e);
         String texte = m.typeText(type.id(), "bonus-texte");
         String paliers = BonusCalcul.ligneDesPaliers(type.bonus().paliers(), m.text("menu.types.bonus.palier"),
                 m.text("menu.types.bonus.separateur"));
-        String cle = e.valeur() > 0 ? (posee ? "donne" : "donnerait") : (posee ? "pause" : "pause-autre");
+        String cle = inconnu ? "inconnu"
+                : e.valeur() > 0 ? (posee ? "donne" : "donnerait") : (posee ? "pause" : "pause-autre");
         String ile = m.text("menu.types.bonus." + cle, jetons);
         List<String> out = new ArrayList<>();
         for (String line : m.lines("menu.types.bonus.lignes")) {
