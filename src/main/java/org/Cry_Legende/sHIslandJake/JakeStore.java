@@ -24,7 +24,8 @@ import java.util.logging.Logger;
 
 /**
  * jakes.yml : un Jake par île. Le fichier est réécrit en entier, hors du fil principal, quelques secondes après
- * une modification ; on passe par un fichier temporaire renommé, un arrêt brutal laisse donc l'ancienne version.
+ * une modification ; on passe par un fichier temporaire renommé, un arrêt brutal laisse donc l'ancienne version. Les
+ * autres petits fichiers du plugin s'écrivent sur le même fil, de la même façon ({@link #ecrire}).
  */
 final class JakeStore {
 
@@ -104,7 +105,8 @@ final class JakeStore {
 
     /** Ajoute l'entrée ; faux si elle est illisible. */
     private boolean added(List<JakeData> jakes, String island, Map<String, String> entry) {
-        JakeData data = parse(island, entry.get("monde"), entry.get("position"), entry.get("type"), entry.get("visible"));
+        JakeData data = parse(island, entry.get("monde"), entry.get("position"), entry.get("type"), entry.get("visible"),
+                entry.get("phrase"), entry.get("phrase-de"));
         if (data != null) {
             jakes.add(data);
         }
@@ -121,7 +123,7 @@ final class JakeStore {
             for (String key : islands.getKeys(false)) {
                 ConfigurationSection e = islands.getConfigurationSection(key);
                 JakeData data = e == null ? null : parse(key, e.getString("monde"), e.getString("position"),
-                        e.getString("type"), e.getString("visible"));
+                        e.getString("type"), e.getString("visible"), e.getString("phrase"), e.getString("phrase-de"));
                 if (data == null) {
                     invalid++;
                 } else {
@@ -139,7 +141,8 @@ final class JakeStore {
         }
     }
 
-    private static JakeData parse(String key, String world, String position, String typeName, String visible) {
+    private static JakeData parse(String key, String world, String position, String typeName, String visible,
+                                  String phrase, String auteur) {
         try {
             UUID island = UUID.fromString(key);
             String[] p = position == null ? new String[0] : position.trim().split("\\s+");
@@ -149,7 +152,8 @@ final class JakeStore {
             }
             return new JakeData(island, world, Double.parseDouble(p[0]), Double.parseDouble(p[1]),
                     Double.parseDouble(p[2]), Float.parseFloat(p[3]), Float.parseFloat(p[4]), type,
-                    !"false".equalsIgnoreCase(visible == null ? "" : visible.trim()));
+                    !"false".equalsIgnoreCase(visible == null ? "" : visible.trim()), phrase == null ? "" : phrase,
+                    auteur == null ? "" : auteur);
         } catch (IllegalArgumentException e) {
             return null;
         }
@@ -181,7 +185,12 @@ final class JakeStore {
         }
         dirty = false;
         List<JakeData> snapshot = registry.snapshot();
-        writer.execute(() -> write(render(snapshot)));
+        writer.execute(() -> write(file.toPath(), render(snapshot)));
+    }
+
+    /** Écrit un autre petit fichier du plugin, à côté de jakes.yml, hors du fil principal. */
+    void ecrire(String nom, String contenu) {
+        writer.execute(() -> write(file.toPath().resolveSibling(nom), contenu));
     }
 
     /** Arrêt du plugin : dernière écriture, attendue. */
@@ -209,13 +218,16 @@ final class JakeStore {
                     .append(' ').append(d.yaw()).append(' ').append(d.pitch()).append("'\n");
             out.append("    type: ").append(d.type()).append('\n');
             out.append("    visible: ").append(d.visible()).append('\n');
+            if (!d.phrase().isEmpty()) {
+                out.append("    phrase: '").append(d.phrase().replace("'", "''")).append("'\n");
+                out.append("    phrase-de: '").append(d.auteur().replace("'", "''")).append("'\n");
+            }
         }
         return out.toString();
     }
 
-    private void write(String content) {
-        Path target = file.toPath();
-        Path tmp = target.resolveSibling("jakes.yml.tmp");
+    private void write(Path target, String content) {
+        Path tmp = target.resolveSibling(target.getFileName() + ".tmp");
         try {
             Files.createDirectories(target.getParent());
             Files.writeString(tmp, content, StandardCharsets.UTF_8);
@@ -225,7 +237,7 @@ final class JakeStore {
                 Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
             }
         } catch (IOException e) {
-            log.log(Level.SEVERE, "Écriture de jakes.yml impossible", e);
+            log.log(Level.SEVERE, "Écriture de " + target.getFileName() + " impossible", e);
         }
     }
 }

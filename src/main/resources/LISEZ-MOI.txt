@@ -3,7 +3,7 @@ SHIslandJake, le guide du staff
 
 Ce fichier explique comment tout changer soi-même : ajouter un personnage, changer ce que Jake
 dit, le faire réagir depuis un autre plugin, faire passer toutes les îles à un autre personnage,
-donner un bonus d'île à un personnage.
+donner un bonus d'île à un personnage, choisir ce que voit un visiteur, régler la danse.
 Il est réécrit à chaque démarrage, pour suivre la version du plugin : vos changements vont dans
 config.yml et messages.yml, jamais dans ce fichier.
 
@@ -45,7 +45,8 @@ Chaque animation part de la pose de repos et y revient. Jake en utilise trois so
     s'enchaînent sans arrêt pour le joueur qui regarde Jake.
   - Les scènes : lire sa carte, fouiller son sac. Une de temps en temps, pour le joueur qui
     regarde Jake quand rien d'autre ne se passe.
-  - Les gestes des réactions (joie, cadeau, coucou), nommés dans la section « reactions ».
+  - Les gestes des réactions (joie, cadeau, coucou, danse), nommés dans la section « reactions ».
+    Un modèle qui n'a pas l'un de ces gestes dit quand même sa réplique.
 
 La déclaration dans config.yml
 
@@ -249,7 +250,53 @@ Les placeholders, pour l'île d'un joueur, connecté ou non :
 l'effet, le membre retenu, son niveau et le bonus.
 
 
-6. RECHARGER
+6. CE QUE VOIT UN VISITEUR
+--------------------------
+
+Un joueur qui n'est pas de l'île et clique sur Jake ouvre un menu. Ses boutons sont dans
+config.yml, section menu.visiteur.boutons, dans l'ordre où ils s'affichent.
+
+  menu:
+    visiteur:
+      boutons:
+        shops:
+          si:
+            - "%shshopjoueur_ile_shops% >= 1"
+          icone: CHEST
+          commande: "shopsjoueurs {chef}"
+
+Les conditions « si » sont lues pour le chef de l'île, même absent. {warps} y est le nombre de
+warps publics de l'île. La commande est lancée par le visiteur, comme s'il la tapait ; {chef} est
+le pseudo du chef. Le nom et la description du bouton sont dans messages.yml, au même endroit
+(menu.visiteur.boutons.shops). Dans la description, la ligne '{liste-warps}' devient la liste des
+warps publics. Un warp privé n'est jamais montré.
+
+Une île qui n'a rien à montrer n'a pas de menu : Jake dit seulement bonjour. « Rien à montrer »
+veut dire qu'aucun bouton qui a des conditions n'est affiché.
+
+Les membres de l'île écrivent la phrase que Jake dit aux visiteurs (bouton « Accueil des
+visiteurs » des réglages, ou /jake phrase). Elle passe comme une commande tapée : pour qu'elle soit
+filtrée comme le chat, la commande « jake phrase » doit être dans la liste du filtre du chat.
+
+  /shislandjake info <joueur>         montre la phrase de son île et qui l'a écrite
+  /shislandjake clearphrase <joueur>  la retire
+
+
+7. LA DANSE
+-----------
+
+Jake danse devant les membres quand leur île entre dans le top 100, 50, 10, 3, ou prend la
+première place. Les paliers sont dans config.yml, section « danse ». La danse est la réaction
+« danse », ses phrases sont dans messages.yml : « danse » pour tous les paliers, ou « danse-10 »
+pour le top 10 seulement ; {palier} y devient 100, 50, 10...
+
+  /shislandjake react <joueur> danse  la fait danser pour ce joueur, pour l'essayer
+
+Les places déjà fêtées sont dans classement.yml, écrit par le plugin. Une place fêtée ne l'est pas
+de nouveau avant 30 jours (deja-fete-jours).
+
+
+8. RECHARGER
 ------------
 
   /shislandjake reload        relit config.yml et messages.yml.

@@ -45,7 +45,7 @@ final class JakeManager {
         Settings s = plugin.settings();
         return new JakeData(island.getUniqueId(), center.getWorld().getName(), center.getX() + s.offset.getX(),
                 center.getY() + s.offset.getY(), center.getZ() + s.offset.getZ(), s.yaw, s.pitch,
-                s.remplacements.appliquer(s.defaultType), s.defaultVisible);
+                s.remplacements.appliquer(s.defaultType), s.defaultVisible, "", "");
     }
 
     /** Pose le Jake d'une île à sa place de départ (création d'île, Jake disparu). */
@@ -114,6 +114,12 @@ final class JakeManager {
         store.markDirty();
         tracker.refreshAround(jake);
         return visible;
+    }
+
+    /** Phrase dite aux visiteurs, et pseudo de qui l'a écrite ; vide : Jake reprend ses répliques. */
+    void setPhrase(Jake jake, String phrase, String auteur) {
+        jake.setData(jake.data().withPhrase(phrase, phrase.isEmpty() ? "" : auteur));
+        store.markDirty();
     }
 
     void delete(UUID island) {

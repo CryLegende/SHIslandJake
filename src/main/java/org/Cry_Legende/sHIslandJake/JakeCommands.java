@@ -27,7 +27,8 @@ final class JakeCommands {
     private static final Set<String> TYPE = Set.of("type", "mob", "apparence");
     private static final Set<String> MENU = Set.of("menu", "reglages", "réglages", "settings");
     private static final Set<String> DISCREET = Set.of("discret", "discreet");
-    private static final List<String> ADMIN = List.of("reload", "info", "delete", "stats", "react", "say");
+    private static final String PHRASE = "phrase";
+    private static final List<String> ADMIN = List.of("reload", "info", "delete", "clearphrase", "stats", "react", "say");
     /** Sous-commandes d'administration aussi acceptées derrière /jake. */
     private static final Set<String> OLD_ADMIN = Set.of("reload", "about", "delete", "info");
 
@@ -35,6 +36,11 @@ final class JakeCommands {
 
     JakeCommands(SHIslandJake plugin) {
         this.plugin = plugin;
+    }
+
+    /** « phrase » suivi d'un texte : ce qui suit vient d'un joueur et passe par les filtres de commandes. */
+    static boolean ecritPhrase(String[] args) {
+        return args.length > 1 && args[0].equalsIgnoreCase(PHRASE);
     }
 
     TabExecutor player() {
@@ -99,6 +105,18 @@ final class JakeCommands {
             if (allowed(player, "shislandjake.use")) {
                 toggleDiscreet(player);
             }
+        } else if (sub.equals(PHRASE)) {
+            if (!allowed(player, "shislandjake.phrase")) {
+                return;
+            }
+            withJake(player, jake -> {
+                if (args.length == 1) {
+                    plugin.phrase().demander(player, jake, () -> {
+                    });
+                } else {
+                    plugin.phrase().ecrire(player, jake, String.join(" ", Arrays.copyOfRange(args, 1, args.length)));
+                }
+            });
         } else if (TYPE.contains(sub)) {
             if (!allowed(player, "shislandjake.use")) {
                 return;
@@ -140,6 +158,16 @@ final class JakeCommands {
     private void menu(Player player, JakeMenu.Kind kind, Jake jake) {
         plugin.sound(player, plugin.settings().soundMenu);
         JakeMenu.open(plugin, player, kind, jake, plugin.settings().backCommand);
+    }
+
+    /** Bouton de la phrase dans les réglages ; « Annuler » y ramène. */
+    void askPhrase(Player player, Jake jake, String back) {
+        if (allowed(player, "shislandjake.phrase")) {
+            plugin.phrase().demander(player, jake, () -> withJake(player, j -> {
+                plugin.sound(player, plugin.settings().soundNavigation);
+                JakeMenu.open(plugin, player, JakeMenu.Kind.MAIN, j, back);
+            }));
+        }
     }
 
     void startMove(Player player, Jake jake) {
@@ -298,6 +326,9 @@ final class JakeCommands {
             parts.add(plugin.messages().text("sous-commandes.type"));
             parts.add(plugin.messages().text("sous-commandes.discret"));
         }
+        if (plugin.settings().phraseEnabled && sender.hasPermission("shislandjake.phrase")) {
+            parts.add(plugin.messages().text("sous-commandes.phrase"));
+        }
         return "[" + String.join("|", parts) + "]";
     }
 
@@ -319,6 +350,9 @@ final class JakeCommands {
             if (sender.hasPermission("shislandjake.use")) {
                 options.add("type");
                 options.add("discret");
+            }
+            if (plugin.settings().phraseEnabled && sender.hasPermission("shislandjake.phrase")) {
+                options.add(PHRASE);
             }
         } else if (args.length == 2 && TYPE.contains(args[0].toLowerCase(Locale.ROOT))
                 && sender.hasPermission("shislandjake.use")) {
@@ -355,6 +389,7 @@ final class JakeCommands {
             case "reload" -> plugin.reload(sender);
             case "info" -> info(sender, args);
             case "delete" -> delete(sender, args);
+            case "clearphrase" -> clearPhrase(sender, args);
             case "stats" -> stats(sender);
             case "react" -> react(sender, args);
             case "say" -> say(sender, args);
@@ -422,6 +457,9 @@ final class JakeCommands {
                 "x", format(d.x()), "y", format(d.y()), "z", format(d.z()),
                 "visible", plugin.messages().text(d.visible() ? "placeholders.visible" : "placeholders.cache"),
                 "corps", corps(jake));
+        if (!d.phrase().isEmpty()) {
+            plugin.messages().send(sender, "info-phrase", "joueur", d.auteur(), "phrase", d.phrase());
+        }
         // calculé de nouveau ici : la ligne montre ce que l'île a vraiment, et le bonus rangé suit
         Settings.Apparence a = plugin.settings().apparence(d.type());
         BonusCalcul.Entree bonus = plugin.bonus().recalculer(island.getUniqueId(), null);
@@ -438,6 +476,26 @@ final class JakeCommands {
                     "niveau", BonusCalcul.affiche(bonus.niveau()), "valeur", BonusCalcul.affiche(bonus.valeur()),
                     "seuil", BonusCalcul.affiche(a.bonus().seuil()));
         }
+    }
+
+    /** /shislandjake clearphrase <joueur> : Jake reprend ses répliques sur l'île de ce joueur. */
+    private void clearPhrase(CommandSender sender, String[] args) {
+        if (args.length < 2) {
+            plugin.messages().send(sender, "utilisation-admin", "commandes", plugin.messages().text("sous-commandes.clearphrase"));
+            return;
+        }
+        Island island = islandOfName(sender, args[1]);
+        if (island == null) {
+            return;
+        }
+        Jake jake = plugin.registry().get(island.getUniqueId());
+        if (jake == null || jake.data().phrase().isEmpty()) {
+            plugin.messages().send(sender, "phrase-aucune", "joueur", args[1]);
+            return;
+        }
+        String phrase = jake.data().phrase();
+        plugin.manager().setPhrase(jake, "", "");
+        plugin.messages().send(sender, "phrase-retiree", "joueur", args[1], "phrase", phrase);
     }
 
     /** Ce qui dessine ce Jake en ce moment (messages.yml, corps). */
@@ -532,7 +590,7 @@ final class JakeCommands {
                     options.add(s);
                 }
             }
-        } else if (args.length == 2 && allowed && Set.of("info", "delete", "react", "say").contains(sub)) {
+        } else if (args.length == 2 && allowed && Set.of("info", "delete", "clearphrase", "react", "say").contains(sub)) {
             for (Player player : Bukkit.getOnlinePlayers()) {
                 options.add(player.getName());
             }

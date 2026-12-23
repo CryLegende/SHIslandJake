@@ -165,6 +165,10 @@ final class JakeListener implements Listener {
         Settings settings = plugin.settings();
         Island island = plugin.islands().byId(jake.island());
         boolean member = island != null && plugin.islands().canUse(player, island, settings.membersCanClick);
+        if (!member && settings.visitorMenu && island != null && !plugin.islands().canUse(player, island, true)) {
+            Visite.accueillir(plugin, player, jake, island);
+            return;
+        }
         if (!member && !player.hasPermission("shislandjake.bypass")) {
             plugin.sound(player, settings.soundRefusal);
             plugin.messages().send(player, "pas-membre", "nom", plugin.messages().jakeName(jake.data().type()));
@@ -208,7 +212,7 @@ final class JakeListener implements Listener {
     public void onMenuClick(InventoryClickEvent event) {
         Inventory top = event.getView().getTopInventory();
         // Sans le false, Paper recopie l'état du bloc à chaque clic dans un coffre.
-        if (!(top.getHolder(false) instanceof JakeMenu menu)) {
+        if (!(top.getHolder(false) instanceof MenuDeJake menu)) {
             return;
         }
         event.setCancelled(true);
@@ -225,7 +229,7 @@ final class JakeListener implements Listener {
 
     @EventHandler
     public void onMenuDrag(InventoryDragEvent event) {
-        if (event.getView().getTopInventory().getHolder(false) instanceof JakeMenu) {
+        if (event.getView().getTopInventory().getHolder(false) instanceof MenuDeJake) {
             event.setCancelled(true);
         }
     }

@@ -13,6 +13,7 @@ import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -63,6 +64,10 @@ public final class Settings {
         public int size() {
             return rows * 9;
         }
+    }
+
+    /** Bouton du menu des visiteurs : conditions lues pour le chef de l'île, commande lancée par le visiteur. */
+    public record Bouton(String cle, List<String> si, String icone, String commande) {
     }
 
     /** Apparence de secours quand la configuration n'en a aucune dessinable par FancyNpcs. */
@@ -180,6 +185,8 @@ public final class Settings {
     public final int discreetSlot;
     public final Material discreetMaterial;
     public final Material talkativeMaterial;
+    public final int phraseSlot;
+    public final Material phraseMaterial;
     public final int backSlot;
     public final Material backMaterial;
     public final String backCommand;
@@ -191,6 +198,31 @@ public final class Settings {
     public final int typesPreviousSlot;
     public final int typesNextSlot;
     public final Material typesPageMaterial;
+
+    /** Un visiteur qui clique sur Jake voit ce que l'île lui ouvre ; faux : son clic est refusé. */
+    public final boolean visitorMenu;
+    public final Frame visitorFrame;
+    public final List<Bouton> visitorButtons;
+    /** Noms de warps écrits au plus sous un bouton ({liste-warps}). */
+    public final int visitorWarps;
+
+    public final boolean phraseEnabled;
+    public final int phraseMax;
+    /** Réaction dont la phrase de l'île remplace la réplique, pour un visiteur ; aussi celle du clic d'un visiteur. */
+    public final String phraseReaction;
+    /** Un joueur muet ne peut pas la changer. */
+    public final boolean phraseMuted;
+    public final String phraseDialogIf;
+    public final boolean phraseBlind;
+
+    public final boolean danceEnabled;
+    public final String danceRanking;
+    /** Paliers fêtés, du plus grand au plus petit. */
+    public final List<Integer> danceTiers;
+    public final String danceReaction;
+    public final long dancePauseMillis;
+    public final long danceAgainMillis;
+    public final long danceCheckTicks;
 
     public final String soundClick;
     public final String soundMenu;
@@ -354,16 +386,18 @@ public final class Settings {
         islandSubCommands = List.copyOf(sub);
 
         closeTicks = Math.max(0, c.getInt("menu.fermeture-ticks", 6));
-        mainFrame = frame(c, "menu.principal", log);
+        mainFrame = frame(c, "menu.principal", 5, log);
         typeSlot = c.getInt("menu.principal.type", 20);
         visibilitySlot = c.getInt("menu.principal.visibilite", 22);
         visibleMaterial = material(c, "menu.principal.materiau-visible", Material.LIME_DYE, log);
         hiddenMaterial = material(c, "menu.principal.materiau-cache", Material.GRAY_DYE, log);
         positionSlot = c.getInt("menu.principal.position", 24);
         positionMaterial = material(c, "menu.principal.position-materiau", Material.COMPASS, log);
-        discreetSlot = c.getInt("menu.principal.discret", 31);
+        discreetSlot = c.getInt("menu.principal.discret", 30);
         discreetMaterial = material(c, "menu.principal.materiau-discret", Material.GRAY_DYE, log);
         talkativeMaterial = material(c, "menu.principal.materiau-bavard", Material.WRITABLE_BOOK, log);
+        phraseSlot = c.getInt("menu.principal.phrase", 32);
+        phraseMaterial = material(c, "menu.principal.phrase-materiau", Material.NAME_TAG, log);
         backSlot = c.getInt("menu.principal.retour", 36);
         backMaterial = material(c, "menu.principal.retour-materiau", Material.PAPER, log);
         backCommand = stripSlash(c.getString("menu.principal.retour-commande", ""));
@@ -375,7 +409,27 @@ public final class Settings {
             }
         }
         backByOrigin = Map.copyOf(origins);
-        typesFrame = frame(c, "menu.types", log);
+        visitorMenu = c.getBoolean("visiteur.menu", true);
+        visitorFrame = frame(c, "menu.visiteur", 3, log);
+        visitorWarps = Math.max(1, c.getInt("menu.visiteur.warps-max", 5));
+        visitorButtons = boutons(c.getConfigurationSection("menu.visiteur.boutons"), log);
+
+        phraseEnabled = c.getBoolean("phrase.actif", true);
+        phraseMax = Math.max(10, c.getInt("phrase.longueur-max", 80));
+        phraseReaction = reaction(c, "phrase.reaction", "visiteur", phraseEnabled || visitorMenu, log);
+        phraseMuted = c.getBoolean("phrase.refuser-muets", true);
+        phraseDialogIf = c.getString("phrase.dialogue-si", "").trim();
+        phraseBlind = c.getBoolean("phrase.aveugler-pendant-dialogue", true);
+
+        danceEnabled = c.getBoolean("danse.actif", true);
+        danceRanking = c.getString("danse.classement", "LEVEL").trim().toUpperCase(Locale.ROOT);
+        danceTiers = seuils(c.isList("danse.seuils") ? c.getIntegerList("danse.seuils") : List.of(100, 50, 10, 3, 1));
+        danceReaction = reaction(c, "danse.reaction", "danse", danceEnabled, log);
+        dancePauseMillis = Math.round(Math.max(0, c.getDouble("danse.pause-minutes", 60)) * 60_000);
+        danceAgainMillis = Math.round(Math.max(0, c.getDouble("danse.deja-fete-jours", 30)) * 86_400_000);
+        danceCheckTicks = Math.max(20, Math.round(c.getDouble("danse.verification-secondes", 60) * 20));
+
+        typesFrame = frame(c, "menu.types", 5, log);
         typesBackSlot = c.getInt("menu.types.retour", 36);
         typesBackMaterial = material(c, "menu.types.retour-materiau", Material.PAPER, log);
         typesPreviousSlot = c.getInt("menu.types.page-precedente", 39);
@@ -404,6 +458,42 @@ public final class Settings {
         bonusRegroupementTicks = Math.max(0, c.getInt("bonus.regroupement-ticks", 40));
         bonusEssaiTicks = Math.max(20L, Math.round(c.getDouble("bonus.nouvel-essai-secondes", 10) * 20));
         bonusAttentePretTicks = (int) Math.max(0, Math.round(c.getDouble("bonus.attente-pret-secondes", 120) * 20));
+    }
+
+    /** Nom d'une réaction écrit dans « path » ; signalée si elle n'est pas dans « reactions ». */
+    private String reaction(FileConfiguration c, String path, String defaut, boolean utile, Logger log) {
+        String nom = c.getString(path, defaut).trim();
+        if (utile && reactions.get(nom) == null) {
+            log.warning(path + " « " + nom + " » n'est pas une réaction de « reactions » : rien ne sera joué.");
+        }
+        return nom;
+    }
+
+    /** Paliers du classement, sans double, du plus grand au plus petit ; une liste vide en donne un qu'aucune île n'atteint. */
+    static List<Integer> seuils(List<Integer> lus) {
+        List<Integer> out = lus.stream().filter(n -> n > 0).distinct().sorted(Comparator.reverseOrder()).toList();
+        return out.isEmpty() ? List.of(0) : out;
+    }
+
+    /** Boutons du menu des visiteurs, dans l'ordre du fichier ; un bouton mal écrit est signalé et laissé de côté. */
+    static List<Bouton> boutons(ConfigurationSection section, Logger log) {
+        List<Bouton> out = new ArrayList<>();
+        for (String cle : section == null ? List.<String>of() : List.copyOf(section.getKeys(false))) {
+            ConfigurationSection b = section.getConfigurationSection(cle);
+            String commande = b == null ? "" : stripSlash(b.getString("commande", ""));
+            String faute = commande.isEmpty() ? "commande manquante" : null;
+            for (String si : b == null ? List.<String>of() : b.getStringList("si")) {
+                if (!Condition.valide(si)) {
+                    faute = "condition « " + si + " » illisible";
+                }
+            }
+            if (faute != null) {
+                log.warning("menu.visiteur.boutons." + cle + " : " + faute + ", bouton ignoré.");
+            } else {
+                out.add(new Bouton(cle, List.copyOf(b.getStringList("si")), b.getString("icone", "PAPER"), commande));
+            }
+        }
+        return List.copyOf(out);
     }
 
     /** Commandes de console, sans « / » devant ni lignes vides. */
@@ -472,8 +562,8 @@ public final class Settings {
     }
 
     /** Cadre du menu « path » ; sans cases écrites, le bord est le tour du menu et l'accent les colonnes 2 et 8. */
-    private static Frame frame(FileConfiguration c, String path, Logger log) {
-        int rows = Math.min(6, Math.max(1, c.getInt(path + ".lignes", 5)));
+    private static Frame frame(FileConfiguration c, String path, int lignes, Logger log) {
+        int rows = Math.min(6, Math.max(1, c.getInt(path + ".lignes", lignes)));
         List<Integer> ring = new ArrayList<>();
         List<Integer> accent = new ArrayList<>();
         for (int slot = 0; slot < rows * 9; slot++) {

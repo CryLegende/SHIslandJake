@@ -4,7 +4,12 @@
 #
 #  Chaque île SuperiorSkyblock2 a son Jake, posé près du centre à la création
 #  de l'île. Un clic sur Jake (membre de l'île) lance la commande « clic ».
-#  Accroupi + clic : les réglages de Jake.
+#  Accroupi + clic : les réglages de Jake. Un visiteur qui clique voit ce que
+#  l'île lui ouvre (« visiteur »), et Jake l'accueille avec la phrase écrite par
+#  l'île (« phrase »).
+#
+#  Jake danse pour les membres quand leur île monte dans le classement
+#  (« danse »).
 #
 #  Jake parle et réagit à ce que fait le joueur : à son arrivée près de Jake,
 #  ou quand un autre plugin le demande (/shislandjake react). Une réaction est
@@ -44,6 +49,8 @@
 #    /jake deplacer             clic sur un bloc de son île pour y placer Jake
 #    /jake visibilite           cache ou montre Jake à tout le monde
 #    /jake type [apparence]     choisit l'apparence de Jake (menu sans argument)
+#    /jake phrase [texte]       phrase que Jake dit aux visiteurs de l'île (fenêtre sans texte) ;
+#                               /jake phrase normale : il reprend ses répliques
 #    /jake discret              Jake discret pour soi : ni bulle, ni geste, ni scène, ni son
 #                               (il garde sa vie, ambiance.vie-si-discret)
 #    /jake <autre chose>        lance jake-argument-inconnu.commande
@@ -57,6 +64,9 @@
 #    /shislandjake delete [joueur]  retire le Jake de l'île où l'on se trouve (ou
 #                                   de l'île du joueur) ; il revient à sa place de
 #                                   départ au prochain /jake d'un membre
+#    /shislandjake clearphrase <joueur>
+#                                   retire la phrase écrite pour les visiteurs sur l'île de ce joueur
+#                                   (info <joueur> la montre, avec le pseudo de qui l'a écrite)
 #    /shislandjake stats            durée des tâches de Jake sur la dernière minute
 #                                   (le temps des réactions d'approche et des scènes
 #                                   d'ambiance est compté aussi dans « suivi » ; « vie »
@@ -74,15 +84,17 @@
 #    shislandjake.use             /jake, réglages, apparence, discret (tout le monde)
 #    shislandjake.deplacer        déplacer Jake (tout le monde)
 #    shislandjake.visibilite      cacher ou montrer Jake (tout le monde)
+#    shislandjake.phrase          écrire la phrase de Jake pour les visiteurs de son île (tout le monde)
 #    shislandjake.type.<type>     droit d'obtention d'une apparence qui en demande un
 #                                 (types.<ID>.permission) ; op par défaut
 #    shislandjake.type.*          toutes les apparences de la configuration par défaut (op)
 #    shislandjake.personnages     utiliser les apparences obtenues (apparences.permission-usage),
 #                                 donné aux grades VIP et plus (op) ; une apparence qui a son
 #                                 propre types.<ID>.permission-usage demande celui-là
-#    shislandjake.bypass          cliquer sur le Jake de n'importe quelle île (op)
+#    shislandjake.bypass          cliquer sur le Jake de n'importe quelle île comme un membre, quand visiteur.menu
+#                                 est à false (op)
 #    shislandjake.admin           toutes les sous-commandes de /shislandjake, bypass, type.* (op)
-#    shislandjake.admin.<sous-commande>   reload, info, delete, stats, react, say
+#    shislandjake.admin.<sous-commande>   reload, info, delete, clearphrase, stats, react, say
 #
 #  Placeholders
 #    %shislandjake_type%          apparence du Jake de l'île du joueur (VILLAGER...)
@@ -213,6 +225,52 @@ clic:
   # même temps que la commande. Vide = aucune.
   animation: clic
 
+# Un joueur qui n'est pas membre de l'île clique sur Jake : un menu montre ce que l'île lui ouvre (menu.visiteur). Une île
+# qui n'a rien à montrer n'a pas de menu : Jake dit seulement bonjour (phrase.reaction).
+visiteur:
+  # false : le clic d'un visiteur est refusé (messages.yml, chat.pas-membre).
+  menu: true
+
+# Phrase que Jake dit aux visiteurs à la place de ses répliques. Un membre l'écrit dans une fenêtre (réglages de Jake,
+# /jake phrase) ou tape /jake phrase suivi du texte. Dans les deux cas le texte passe par cette commande, comme si le joueur
+# l'avait tapée : un filtre de commandes le lit avant Jake. Sans couleur ; {joueur} y devient le pseudo du visiteur.
+phrase:
+  actif: true
+  # Longueur de la phrase au plus, en caractères.
+  longueur-max: 80
+  # Réaction (section « reactions ») dont elle remplace la réplique, pour un visiteur ; jouée aussi quand il clique sur Jake.
+  reaction: visiteur
+  # Un joueur rendu muet par LiteBans ne peut pas la changer.
+  refuser-muets: true
+  # Condition pour ouvrir la fenêtre ; sinon le joueur apprend qu'il peut taper /jake phrase suivi de son texte.
+  dialogue-si: "%viaversion_player_protocol_id% >= 771"
+  # Fond noir derrière la fenêtre.
+  aveugler-pendant-dialogue: true
+
+# Jake danse pour les membres quand leur île entre dans un palier du classement (top 100, 50, 10, 3, 1). Un membre près de
+# Jake voit la danse tout de suite ; les autres à leur retour près de lui, le jour même. Une place lue une seule fois ne
+# compte pas : il en faut deux de suite. Les places déjà fêtées sont gardées dans classement.yml.
+danse:
+  actif: true
+  # Classement de SuperiorSkyblock2 : LEVEL, WORTH, BANK, RATING ou PLAYERS.
+  classement: LEVEL
+  # Paliers fêtés.
+  seuils:
+    - 100
+    - 50
+    - 10
+    - 3
+    - 1
+  # Réaction (section « reactions ») jouée pour chaque membre. Sa réplique vient de la liste « <repliques>-<palier> » si elle
+  # existe (danse-1 pour la première place), sinon de « <repliques> » ; {palier} y est remplacé.
+  reaction: danse
+  # Minutes au moins entre deux danses d'une même île.
+  pause-minutes: 60
+  # Jours pendant lesquels un palier déjà fêté, ou un moins bon, ne l'est pas de nouveau.
+  deja-fete-jours: 30
+  # Secondes entre deux lectures du classement.
+  verification-secondes: 60
+
 # /jake sans argument : commande lancée par le joueur à la place des réglages de Jake. Vide = les réglages.
 # Les réglages restent sur /jake reglages et sur Accroupi + clic.
 jake-sans-argument:
@@ -260,7 +318,8 @@ alerte:
 #                   des particules.
 #   particules      « NOM nombre » (HAPPY_VILLAGER 8), envoyées à ce joueur seul, autour de Jake ; une particule qui
 #                   demande des données (couleur, bloc) est refusée au chargement
-#   pause-secondes  délai avant de pouvoir rejouer pour ce joueur (en mémoire, remis à zéro au redémarrage)
+#   pause-secondes  délai avant de pouvoir rejouer pour ce joueur (en mémoire, remis à zéro au redémarrage) ; pour un
+#                   visiteur, il compte île par île
 #   priorite        à l'arrivée, la réaction possible de plus haute priorité gagne (défaut 0)
 reactions:
   # Distance, en blocs, de l'arrivée près de Jake.
@@ -297,6 +356,13 @@ reactions:
     repliques: joie
     son: entity.villager.celebrate
     particules: HAPPY_VILLAGER 8
+  # L'île monte dans le classement (section « danse »).
+  danse:
+    animation: danse
+    repliques: danse
+    son: ui.toast.challenge_complete
+    volume: 0.5
+    particules: FIREWORK 25
 
 deplacement:
   # Secondes laissées au joueur pour cliquer sur le bloc où placer Jake.
@@ -556,7 +622,7 @@ bonus:
   reaction-delai-ticks: 10
 
 menu:
-  # Vitres des deux menus : le tour (contour) et les colonnes 2 et 8 entre les deux (accent). Vide = pas de vitre.
+  # Vitres des menus : le tour (contour) et les colonnes 2 et 8 entre les deux (accent). Vide = pas de vitre.
   # « contour-cases » et « accent-cases » dans un menu donnent d'autres cases.
   contour: BLACK_STAINED_GLASS_PANE
   accent: CYAN_STAINED_GLASS_PANE
@@ -577,9 +643,12 @@ menu:
     position: 24
     position-materiau: COMPASS
     # Jake discret (pour le joueur seul) : objet quand il est discret, et quand il parle.
-    discret: 31
+    discret: 30
     materiau-discret: GRAY_DYE
     materiau-bavard: WRITABLE_BOOK
+    # Phrase pour les visiteurs (section « phrase »).
+    phrase: 32
+    phrase-materiau: NAME_TAG
     retour: 36
     retour-materiau: PAPER
     # Commande lancée par le joueur avec le bouton retour. Vide = pas de bouton.
@@ -587,6 +656,31 @@ menu:
     # Retour selon le menu d'où vient le joueur : /jake reglages <origine>. Ex. « guide: guide » pour un menu
     # qui ouvre les réglages avec /jake reglages guide.
     retours:
+  # Ce que l'île ouvre à un visiteur qui clique sur Jake (section « visiteur »).
+  visiteur:
+    lignes: 3
+    remplissage: ''
+    jake: 4
+    # Noms de warps écrits au plus à la place de {liste-warps} (messages.yml).
+    warps-max: 5
+    # Boutons, dans l'ordre (cinq au plus par ligne, centrés). Textes : messages.yml, menu.visiteur.boutons.<bouton>.
+    #   si        conditions, toutes vraies pour le montrer (écrites comme celles des réactions) ; les placeholders sont lus
+    #             pour le chef de l'île, même absent ; {warps} = nombre de warps publics de l'île
+    #   icone     matériau, tête HeadDatabase (hdb-81626) ou tête texturée (basehead-<base64>)
+    #   commande  lancée par le visiteur, comme s'il la tapait ; {chef}, {joueur}
+    # Le menu s'ouvre si au moins un bouton qui a des conditions est montré.
+    boutons:
+      warps:
+        si:
+          - "{warps} >= 1"
+        icone: ENDER_PEARL
+        commande: "is warp {chef}"
+      # Autre exemple : les shops de l'île, d'après le placeholder d'un plugin de shops.
+      #shops:
+      #  si:
+      #    - "%monplugin_shops_ile% >= 1"
+      #  icone: CHEST
+      #  commande: "shops {chef}"
   # Apparence de Jake : une carte par apparence proposée, dans l'ordre de « types », réparties toutes seules dans les
   # lignes du milieu (cinq au plus par ligne, centrées) ; une page de plus seulement si elles ne tiennent pas, avec
   # les flèches page-precedente et page-suivante.

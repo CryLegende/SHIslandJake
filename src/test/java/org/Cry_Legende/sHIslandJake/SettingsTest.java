@@ -285,6 +285,58 @@ class SettingsTest {
     }
 
     @Test
+    void boutonsDuMenuDesVisiteurs() throws Exception {
+        YamlConfiguration c = new YamlConfiguration();
+        c.loadFromString("""
+                warps:
+                  si:
+                    - "{warps} >= 1"
+                  icone: ENDER_PEARL
+                  commande: "/is warps {chef}"
+                casse:
+                  si:
+                    - "sans operateur"
+                  commande: "is"
+                vide:
+                  icone: STONE
+                autre:
+                  commande: "is warps"
+                """);
+        List<Settings.Bouton> boutons = Settings.boutons(c, java.util.logging.Logger.getLogger("essai"));
+        assertEquals(List.of("warps", "autre"), boutons.stream().map(Settings.Bouton::cle).toList());
+        assertEquals("is warps {chef}", boutons.getFirst().commande());
+        assertEquals("PAPER", boutons.get(1).icone());
+        assertTrue(boutons.get(1).si().isEmpty());
+        assertTrue(Settings.boutons(null, java.util.logging.Logger.getLogger("essai")).isEmpty());
+    }
+
+    @Test
+    void paliersDuClassement() {
+        assertEquals(List.of(100, 50, 3), Settings.seuils(List.of(3, 100, 50, 3, -1, 0)));
+        // rien à fêter : un palier qu'aucune place n'atteint
+        assertEquals(0, Paliers.palier(1, Settings.seuils(List.of())));
+    }
+
+    @Test
+    void sectionsNeuvesDuJar() {
+        YamlConfiguration c = YamlConfiguration.loadConfiguration(new InputStreamReader(
+                SettingsTest.class.getResourceAsStream("/config.yml"), StandardCharsets.UTF_8));
+        YamlConfiguration m = YamlConfiguration.loadConfiguration(new InputStreamReader(
+                SettingsTest.class.getResourceAsStream("/messages.yml"), StandardCharsets.UTF_8));
+        for (String cle : List.of("phrase.reaction", "danse.reaction")) {
+            assertTrue(c.isConfigurationSection("reactions." + c.getString(cle)), cle);
+        }
+        assertEquals("visiteurs", c.getString("reactions." + c.getString("phrase.reaction") + ".pour"));
+        assertEquals(List.of(100, 50, 10, 3, 1), c.getIntegerList("danse.seuils"));
+        assertTrue(Condition.valide(c.getString("phrase.dialogue-si")));
+        for (Settings.Bouton b : Settings.boutons(c.getConfigurationSection("menu.visiteur.boutons"), java.util.logging.Logger.getLogger("essai"))) {
+            assertTrue(!m.getString("menu.visiteur.boutons." + b.cle() + ".nom", "").isEmpty(), b.cle());
+            assertTrue(m.isList("menu.visiteur.boutons." + b.cle() + ".description"), b.cle());
+        }
+        assertTrue(m.isList("repliques.defaut." + c.getString("reactions.danse.repliques")));
+    }
+
+    @Test
     void configurationDuJar() {
         List<String> avertissements = new ArrayList<>();
         YamlConfiguration c = YamlConfiguration.loadConfiguration(new InputStreamReader(

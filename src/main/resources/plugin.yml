@@ -11,17 +11,18 @@ depend:
 softdepend:
   - BlockDisplayCreator
   - HeadDatabase
+  - LiteBans
   - PlaceholderAPI
 
 commands:
   jake:
     description: Jake, le PNJ de votre île, et ses réglages.
-    usage: /<command> [reglages|deplacer|visibilite|type|discret]
+    usage: /<command> [reglages|deplacer|visibilite|type|discret|phrase]
     aliases:
       - jack
   shislandjake:
     description: Administration de SHIslandJake.
-    usage: /<command> <reload|info|delete|stats|react|say>
+    usage: /<command> <reload|info|delete|clearphrase|stats|react|say>
 
 permissions:
   shislandjake.use:
@@ -32,6 +33,9 @@ permissions:
     default: true
   shislandjake.visibilite:
     description: Cacher ou montrer Jake (/jake visibilite).
+    default: true
+  shislandjake.phrase:
+    description: Écrire la phrase que Jake dit aux visiteurs de son île (/jake phrase).
     default: true
   shislandjake.type.*:
     description: Toutes les apparences de Jake de la configuration par défaut.
@@ -65,7 +69,7 @@ permissions:
     description: Utiliser les apparences obtenues (apparences.permission-usage), donné aux grades VIP et plus.
     default: op
   shislandjake.bypass:
-    description: Cliquer sur le Jake de n'importe quelle île.
+    description: Cliquer sur le Jake de n'importe quelle île comme un membre, quand le menu des visiteurs est coupé (visiteur.menu).
     default: op
   shislandjake.admin:
     description: Toutes les sous-commandes de /shislandjake.
@@ -74,6 +78,7 @@ permissions:
       shislandjake.admin.reload: true
       shislandjake.admin.info: true
       shislandjake.admin.delete: true
+      shislandjake.admin.clearphrase: true
       shislandjake.admin.stats: true
       shislandjake.admin.react: true
       shislandjake.admin.say: true
@@ -87,6 +92,9 @@ permissions:
     default: op
   shislandjake.admin.delete:
     description: Retirer le Jake d'une île ; il revient à sa place de départ au prochain /jake (/shislandjake delete [joueur]).
+    default: op
+  shislandjake.admin.clearphrase:
+    description: Retirer la phrase écrite pour les visiteurs sur l'île d'un joueur (/shislandjake clearphrase <joueur>).
     default: op
   shislandjake.admin.stats:
     description: Durée des tâches de Jake sur la dernière minute (/shislandjake stats).

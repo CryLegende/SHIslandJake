@@ -16,7 +16,7 @@
 
 Jake, le PNJ de chaque île SuperiorSkyblock2, qui parle, réagit à ce que fait le joueur et lance une commande au clic.
 
-Chaque île SuperiorSkyblock2 a son Jake, posé près du centre à la création de l'île, avec son nom au-dessus de lui. Un membre de l'île qui clique sur Jake lance la commande `clic.commande` (le guide, SHGuide, sur Opale) ; accroupi, il ouvre les réglages de Jake. Un visiteur reçoit un message.
+Chaque île SuperiorSkyblock2 a son Jake, posé près du centre à la création de l'île, avec son nom au-dessus de lui. Un membre de l'île qui clique sur Jake lance la commande `clic.commande` (le guide, SHGuide, sur Opale) ; accroupi, il ouvre les réglages de Jake. Un visiteur voit ce que l'île lui ouvre, et Jake l'accueille avec la phrase que l'île a écrite.
 
 Utilisé sur : **Opale**.
 
@@ -45,7 +45,17 @@ Une réaction (`reactions` de `config.yml`) est vue par le seul joueur concerné
 - **par commande**, depuis un autre plugin, un menu, une quête : `/shislandjake react <joueur> <réaction> [texte]` ;
 - **à l'arrivée du joueur près de Jake** (`approche: true`, `reactions.distance`) : la réaction possible de plus haute priorité gagne, une seule par arrivée.
 
-Conditions (`si`, placeholders lus pour le joueur, seulement à l'arrivée et pour une commande), public (`pour` : membres, visiteurs, tous) et pause par joueur (`pause-secondes`). Une réaction demandée loin de tout Jake (`reactions.portee-commande`) est abandonnée sans un mot. Un joueur qui a un menu ouvert attend sa fermeture. Un son n'est joué qu'avec un geste, une bulle ou des particules.
+Conditions (`si`, placeholders lus pour le joueur, seulement à l'arrivée et pour une commande), public (`pour` : membres, visiteurs, tous) et pause par joueur (`pause-secondes` ; pour un visiteur, île par île). Une réaction demandée loin de tout Jake (`reactions.portee-commande`) est abandonnée sans un mot. Un joueur qui a un menu ouvert attend sa fermeture. Un son n'est joué qu'avec un geste, une bulle ou des particules.
+
+### L'accueil des visiteurs
+
+Un joueur qui n'est pas membre de l'île et clique sur Jake ouvre un petit menu (`visiteur.menu`, `menu.visiteur`) : ce que l'île ouvre à tous. Ses boutons sont dans `config.yml` (`menu.visiteur.boutons`) : des conditions, une icône, et une commande que le visiteur lance comme s'il la tapait, avec `{chef}` pour le chef de l'île. Les placeholders des conditions et des descriptions sont lus pour le chef, même absent ; `{warps}` est le nombre de warps publics de l'île et `{liste-warps}` leurs noms : un warp privé n'est ni compté ni montré. Le menu s'ouvre si au moins un bouton qui a des conditions est montré ; une île qui n'a rien à montrer n'a pas de menu, Jake dit seulement bonjour (dans le chat à un joueur qui a rendu Jake discret).
+
+Les membres de l'île écrivent **la phrase que Jake dit aux visiteurs** (`phrase`), à la place des répliques de la réaction `phrase.reaction` : bouton « Accueil des visiteurs » des réglages ou `/jake phrase`, qui ouvrent une fenêtre, ou `/jake phrase <texte>`. Dans tous les cas le texte passe par cette commande, comme si le joueur l'avait tapée : un filtre de commandes le lit avant Jake. Il est nettoyé (ni couleur ni caractère invisible), borné à `phrase.longueur-max` caractères, et `{joueur}` y devient le pseudo du visiteur ; un placeholder n'y est jamais lu. Un joueur rendu muet par LiteBans ne peut pas la changer (`phrase.refuser-muets`). La phrase et son auteur sont gardés dans `jakes.yml` ; `/shislandjake info <joueur>` les montre, `/shislandjake clearphrase <joueur>` la retire.
+
+### La danse
+
+Jake danse pour les membres quand leur île entre dans un palier du classement de SuperiorSkyblock2 (`danse` : top 100, 50, 10, 3, 1), avec la réaction `danse.reaction`. Le classement, déjà trié en mémoire par SuperiorSkyblock2, est lu hors du fil principal toutes les `danse.verification-secondes`, et une place doit être lue deux fois de suite pour compter. Un membre près de Jake voit la danse tout de suite, un autre à son retour près de Jake le jour même, chacun une seule fois. Une île ne danse pas deux fois en moins de `danse.pause-minutes`, et un palier déjà fêté, ou un moins bon, ne l'est pas de nouveau avant `danse.deja-fete-jours` : une île qui va et vient entre la 100e et la 101e place danse une fois. Au premier démarrage, et quand les seuils changent, les places sont relevées en silence. Tout est gardé dans `classement.yml`, une danse que personne n'a vue avant un redémarrage attend encore ses membres.
 
 ### La vie et les scènes d'ambiance
 
@@ -65,6 +75,7 @@ Réglages de Jake (`/jake reglages`, accroupi + clic, ou `/jake` quand `jake-san
 | Visibilité | Cache Jake (et ses textes) à tout le monde, ou le remontre. |
 | Position | Le prochain clic sur un bloc de son île y pose Jake, tourné vers le joueur. |
 | Parole | Jake discret, ou qui parle, pour ce joueur seul. |
+| Accueil des visiteurs | La phrase que Jake dit aux visiteurs de l'île, voir plus haut. |
 | Retour | Commande `menu.principal.retour-commande` (le guide sur Opale), ou celle de `menu.principal.retours` selon d'où vient le joueur (`/jake reglages <origine>`). |
 
 Le menu Apparence suit la charte des menus de SkyHand (mêmes vitres et même tête que les réglages) : une carte par apparence proposée, dans l'ordre de `types`, centrée dans les lignes du milieu (cinq au plus par ligne), avec une page de plus seulement si les cartes ne tiennent pas. Chaque carte montre l'icône de l'apparence (`types.<ID>.icone` : matériau, `hdb-…` ou `basehead-…`), son nom et sa phrase de caractère (`types.<ID>.description` de `messages.yml`), et son état : actuelle (marquée), utilisable, pas encore obtenue (avec `types.<ID>.obtention-texte` et, si `obtention-valeur` est donnée, où en est le joueur : « niveau 4 / 10 »), ou obtenue mais réservée aux grades VIP et plus. L'apparence de secours nommée dans `apparences.secours` et les apparences remplacées ne sont jamais montrées.
@@ -90,7 +101,7 @@ Le plugin garde lui-même ses Jake (`jakes.yml`) ; ils ne sont dessinés que là
 ## Dépendances
 
 - Obligatoires : `SuperiorSkyblock2`, `FancyNpcs` (corps de secours), `packetevents` (textes, bulles, zone cliquable)
-- Optionnelles : `BlockDisplayCreator` (corps « modèle » ; sans lui, le corps de secours), `PlaceholderAPI` (alerte, conditions, placeholders, niveaux du bonus d'île), `HeadDatabase` (tête de Jake `hdb-<id>` dans les menus)
+- Optionnelles : `BlockDisplayCreator` (corps « modèle » ; sans lui, le corps de secours), `PlaceholderAPI` (alerte, conditions, placeholders, niveaux du bonus d'île), `HeadDatabase` (tête de Jake `hdb-<id>` dans les menus), `LiteBans` (un joueur muet n'écrit pas la phrase des visiteurs)
 
 ## Commandes
 
@@ -103,9 +114,11 @@ Le plugin garde lui-même ses Jake (`jakes.yml`) ; ils ne sont dessinés que là
 | `/jake visibilite` | — | Cache ou montre Jake. | `shislandjake.visibilite` |
 | `/jake type [apparence]` | — | Choix de l'apparence. | `shislandjake.use` et les droits de l'apparence |
 | `/jake discret` | — | Jake discret pour soi, ou qui parle de nouveau. | `shislandjake.use` |
+| `/jake phrase [texte]` | — | Écrit la phrase de Jake pour les visiteurs de l'île (fenêtre sans texte) ; `/jake phrase normale` lui rend ses répliques. | `shislandjake.phrase` |
 | `/shislandjake reload` | — | Recharge `config.yml` (réactions comprises) et `messages.yml` ; un fichier invalide est refusé et nommé. | `shislandjake.admin.reload` |
 | `/shislandjake info [joueur]` | — | Nombre de Jake, ou le Jake de l'île d'un joueur (et ce qui le dessine), avec le calcul de son bonus d'île fait sur le moment (apparence, effet, membre retenu, niveau, bonus). | `shislandjake.admin.info` |
 | `/shislandjake delete [joueur]` | — | Retire le Jake de l'île où l'on est (ou d'un joueur) ; il revient au prochain `/jake`. | `shislandjake.admin.delete` |
+| `/shislandjake clearphrase <joueur>` | — | Retire la phrase écrite pour les visiteurs sur l'île de ce joueur. | `shislandjake.admin.clearphrase` |
 | `/shislandjake stats` | — | Durée des tâches de Jake sur la dernière minute (suivi, regard, réactions, bulles ; le temps des réactions d'approche et des scènes est compté aussi dans « suivi »). | `shislandjake.admin.stats` |
 | `/shislandjake react <joueur> <réaction> [texte]` | — | Joue une réaction pour ce joueur ; le texte remplace la réplique. Ne répond rien, qu'elle joue ou soit abandonnée. | `shislandjake.admin.react` |
 | `/shislandjake say <joueur> <texte>` | — | Jake dit ce texte dans une bulle, à ce joueur seul. | `shislandjake.admin.say` |
@@ -121,6 +134,7 @@ Le texte donné à `react` ou `say` est pris tel quel (l'appelant lit ses placeh
 | `shislandjake.use` | Ouvrir Jake et ses réglages (`/jake`, `/is jake`), choisir son apparence, rendre Jake discret. | `true` |
 | `shislandjake.deplacer` | Déplacer Jake sur son île (`/jake deplacer`). | `true` |
 | `shislandjake.visibilite` | Cacher ou montrer Jake (`/jake visibilite`). | `true` |
+| `shislandjake.phrase` | Écrire la phrase que Jake dit aux visiteurs de son île (`/jake phrase`). | `true` |
 | `shislandjake.type.*` | Toutes les apparences de la configuration par défaut (parent des six suivantes). | `op` |
 | `shislandjake.type.villager` | Jake en villageois. | `op` |
 | `shislandjake.type.evoker` | Jake en évocateur. | `op` |
@@ -129,11 +143,12 @@ Le texte donné à `react` ou `say` est pris tel quel (l'appelant lit ses placeh
 | `shislandjake.type.wandering_trader` | Jake en marchand ambulant. | `op` |
 | `shislandjake.type.witch` | Jake en sorcière (Jakie). | `op` |
 | `shislandjake.personnages` | Utiliser les apparences obtenues (`apparences.permission-usage`), donné aux grades VIP et plus ; une apparence qui a son propre `types.<ID>.permission-usage` ne le demande pas. | `op` |
-| `shislandjake.bypass` | Cliquer sur le Jake de n'importe quelle île. | `op` |
-| `shislandjake.admin` | Toutes les sous-commandes de `/shislandjake`, `shislandjake.bypass` et `shislandjake.type.*` (parent des six suivantes). | `op` |
+| `shislandjake.bypass` | Cliquer sur le Jake de n'importe quelle île comme un membre, quand le menu des visiteurs est coupé (`visiteur.menu`). | `op` |
+| `shislandjake.admin` | Toutes les sous-commandes de `/shislandjake`, `shislandjake.bypass` et `shislandjake.type.*` (parent des sept suivantes). | `op` |
 | `shislandjake.admin.reload` | `/shislandjake reload`. | `op` |
 | `shislandjake.admin.info` | `/shislandjake info`. | `op` |
 | `shislandjake.admin.delete` | `/shislandjake delete`. | `op` |
+| `shislandjake.admin.clearphrase` | `/shislandjake clearphrase`. | `op` |
 | `shislandjake.admin.stats` | `/shislandjake stats`. | `op` |
 | `shislandjake.admin.react` | `/shislandjake react`. | `op` |
 | `shislandjake.admin.say` | `/shislandjake say`. | `op` |
@@ -163,10 +178,11 @@ Fichiers par défaut, avec des valeurs d'exemple. Cliquez sur un fichier pour l'
 
 <pre>
 plugins/SHIslandJake/
-├── <a href="src/main/resources/config.yml">config.yml</a>     place de départ, affichage, textes et bulles, clic, réactions, ambiance, apparences, bonus d'île, menus, sons
+├── <a href="src/main/resources/config.yml">config.yml</a>     place de départ, affichage, textes et bulles, clic, visiteurs, phrase, danse, réactions, ambiance, apparences, bonus d'île, menus, sons
 ├── <a href="src/main/resources/messages.yml">messages.yml</a>   messages du chat, nom et alerte, format des bulles, répliques, menus, noms des apparences
-├── <a href="src/main/resources/LISEZ-MOI.txt">LISEZ-MOI.txt</a>  guide du staff, réécrit à chaque démarrage : ajouter un personnage, une réaction, faire réagir Jake, basculer les îles, bonus d'île
-└── jakes.yml       le Jake de chaque île (écrit par le plugin)
+├── <a href="src/main/resources/LISEZ-MOI.txt">LISEZ-MOI.txt</a>  guide du staff, réécrit à chaque démarrage : ajouter un personnage, une réaction, faire réagir Jake, basculer les îles, bonus d'île, visiteurs, danse
+├── jakes.yml       le Jake de chaque île et sa phrase pour les visiteurs (écrit par le plugin)
+└── classement.yml  les places du classement déjà fêtées (écrit par le plugin)
 </pre>
 
 ## Compilation

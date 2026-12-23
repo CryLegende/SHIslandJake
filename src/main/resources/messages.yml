@@ -12,12 +12,25 @@ chat:
   pas-d-ile: '&7&l« &c&lSH &8&l» &7Vous devez avoir une &cîle &7pour parler à Jake (&c/is&7).'
   # Le Jake de l'île avait disparu : il revient à sa place de départ.
   jake-revenu: '&7&l« &e&lSH &8&l» &e{nom} &7n''était plus sur votre île, il vient d''y &erevenir&7.'
+  # Clic d'un joueur qui n'est pas membre de l'île, quand visiteur.menu est à false (config.yml).
   pas-membre: '&7&l« &c&lSH &8&l» &7Vous devez faire partie de &ccette île &7pour parler à {nom}.'
+  # Le même clic quand l'île n'a rien à montrer et que le joueur a rendu Jake discret : pas de bulle, ce mot dans le chat.
+  # {chef} = chef de l'île.
+  visiteur-bonjour: '&7&l« &e&l{nom} &8&l» &7Bienvenue sur l''île de &e{chef} &7!'
   visible: '&7&l« &a&lSH &8&l» &a{nom} &7est de nouveau &avisible &7par tout le monde.'
   cache: '&7&l« &a&lSH &8&l» &a{nom} &7se &acache &7maintenant de tout le monde.'
   # Jake discret pour ce joueur seul (ni bulle, ni geste, ni son), ou de nouveau bavard.
   discret: '&7&l« &a&lSH &8&l» &a{nom} &7reste maintenant &adiscret &7avec vous.'
   bavard: '&7&l« &a&lSH &8&l» &a{nom} &7vous &aparle &7de nouveau.'
+  # Phrase pour les visiteurs (/jake phrase ; config.yml, phrase). {phrase} ; {max} = longueur au plus.
+  phrase-change: '&7&l« &a&lSH &8&l» &a{nom} &7dira à vos visiteurs : &f« {phrase} »'
+  phrase-normale: '&7&l« &a&lSH &8&l» &a{nom} &7accueille de nouveau vos visiteurs &aà sa façon&7.'
+  phrase-deja: '&7&l« &e&lSH &8&l» &e{nom} &7dit déjà cette phrase.'
+  phrase-longue: '&7&l« &c&lSH &8&l» &7Votre phrase est trop longue, &c{max} caractères &7au plus.'
+  phrase-muet: '&7&l« &c&lSH &8&l» &7Vous êtes muet, vous ne pouvez pas changer la phrase de &c{nom}&7.'
+  phrase-fermee: '&7&l« &c&lSH &8&l» &7La phrase de {nom} ne se change pas en ce moment.'
+  # Pour un jeu trop ancien, sans fenêtre.
+  phrase-ecrire: '&7&l« &e&lSH &8&l» &7Tapez &e/jake phrase &7suivi de votre phrase, &e{max} caractères &7au plus.'
   # {secondes} = temps laissé pour cliquer.
   deplacement-debut: '&7&l« &e&lSH &8&l» &7Cliquez sur un &ebloc de votre île &7pour y placer &e{nom} &7(&e{secondes} s&7).'
   deplacement-deja: '&7&l« &e&lSH &8&l» &7Cliquez sur un &ebloc de votre île &7pour y placer &e{nom}&7.'
@@ -66,6 +79,11 @@ chat:
   # {joueur}, {type}, {monde}, {x}, {y}, {z}, {visible}, {corps} (texte de « corps »).
   info-joueur: '&7&l« &e&lSH &8&l» &7Jake de l''île de &e{joueur} &7: &e{type} &7en &e{monde} {x} {y} {z}&7, {visible}&7, {corps}&7.'
   info-sans-jake: '&7&l« &e&lSH &8&l» &7L''île de &e{joueur} &7n''a pas de Jake.'
+  # Sous info-joueur, la phrase écrite pour les visiteurs. {joueur} = qui l'a écrite, {phrase}.
+  info-phrase: '&8 • &7Phrase écrite par &e{joueur} &7: &f« {phrase} »'
+  # /shislandjake clearphrase <joueur>. {joueur}, {phrase} = la phrase retirée.
+  phrase-retiree: '&7&l« &a&lSH &8&l» &7Phrase de l''île de &a{joueur} &aretirée &7: &f« {phrase} »'
+  phrase-aucune: '&7&l« &e&lSH &8&l» &7L''île de &e{joueur} &7n''a pas écrit de phrase.'
   # Ligne du bonus d'île sous info-joueur, calculée sur le moment. {apparence}, {effet}, {joueur} = membre retenu (le
   # meilleur niveau), {niveau}, {valeur} = bonus en %, {seuil} = niveau du premier palier.
   info-bonus: '&8 • &7Bonus &e{effet} &7de &e{apparence} &7à &e+{valeur} %&7, &e{joueur} &7niv. &e{niveau}&7.'
@@ -92,9 +110,26 @@ sous-commandes:
   visibilite: visibilite
   type: type
   discret: discret
+  phrase: phrase
   react: react <joueur> <réaction> [texte]
   say: say <joueur> <texte>
   delete: delete <joueur>
+  clearphrase: clearphrase <joueur>
+
+# Fenêtre où un membre écrit la phrase de Jake pour les visiteurs (config.yml, phrase). {nom} = nom de Jake, {max} =
+# longueur au plus. {joueur} n'est pas remplacé ici : c'est ce que le joueur peut écrire dans sa phrase.
+fenetre-phrase:
+  titre:
+    - '&7&l« &b&lSkyHand &8&l»'
+    - '&fQue doit dire {nom} à vos visiteurs ?'
+  texte:
+    - '&7Par exemple : Bienvenue {joueur}, mes shops sont derrière la maison !'
+    - '&7{joueur} devient le pseudo du visiteur.'
+  champ: '&7Votre phrase ({max} caractères au plus)'
+  enregistrer: '&aEnregistrer'
+  # Seulement quand l'île a déjà une phrase : Jake reprend ses répliques.
+  normale: '&ePhrase normale'
+  annuler: '&cAnnuler'
 
 # Noms des tâches dans /shislandjake stats.
 stats:
@@ -154,6 +189,13 @@ repliques:
     joie:
       - 'Bravo, {joueur} !'
       - 'Magnifique !'
+    # L'île entre dans un palier du classement (config.yml, danse). {palier} = 100, 50, 10... ; « danse-1 » pour la
+    # première place.
+    danse:
+      - 'Notre île est dans le top {palier} !'
+      - 'Top {palier} ! Dansez avec moi, {joueur} !'
+    danse-1:
+      - 'Première île du serveur ! Bravo, {joueur} !'
 
 # Nom de chaque apparence dans les menus et les messages (nom), nom de Jake sous cette apparence (jake, sinon
 # defaut-jake), phrase de caractère de sa carte (description : une ligne ou une liste), ce qu'il faut pour l'obtenir
@@ -310,8 +352,54 @@ menu:
       etat-discret: '&8• &7{nom} reste &8discret'
       action-bavard: 'rendre {nom} discret'
       action-discret: 'que {nom} vous parle'
+    phrase:
+      nom: '&eAccueil des visiteurs'
+      # {phrase}, seul sur sa ligne : la phrase de l'île, une « ligne » par morceau, ou « aucune ».
+      description:
+        - ''
+        - '&8&l« &7Écrivez ce que {nom} dit aux'
+        - '&7visiteurs de votre île. &8&l»'
+        - ''
+        - '{phrase}'
+        - ''
+        - '&7&o(( &e&oCliquez pour l''écrire &7&o))'
+      ligne: ' &f{phrase}'
+      aucune: ' &8• &7Pas de phrase, {nom} dit bonjour.'
     retour:
       nom: '&c⤾ Retour &7(Clic)'
+  # Une phrase écrite par l'île, dans la description d'un objet : ce qui l'entoure (« suite » : début des lignes suivantes).
+  phrase:
+    debut: '&8&l« &f'
+    suite: '&f'
+    fin: ' &8&l»'
+  # Menu d'un visiteur qui clique sur Jake (config.yml, visiteur et menu.visiteur). Partout : {chef} = chef de l'île, {nom} =
+  # nom de Jake, {ile} = nom de l'île (la ligne disparaît si elle porte le nom du chef), {joueur} = le visiteur, {warps} =
+  # nombre de warps publics. Les placeholders des descriptions sont lus pour le chef de l'île.
+  visiteur:
+    titre: '&8&l{nom} &8| Visite'
+    jake:
+      nom: '&eÎle de {chef}'
+      # {phrase}, seul sur sa ligne : la phrase écrite par l'île, sinon « sans-phrase ».
+      description:
+        - ' &8{ile}'
+        - ''
+        - '{phrase}'
+      sans-phrase: 'Bienvenue ! Voici ce que l''île vous ouvre.'
+    # {liste-warps}, seul sur sa ligne : une ligne par warp public, puis « warps-suite » s'il y en a d'autres ({n}).
+    warp: ' &8• &f{warp}'
+    warps-suite: ' &8• &7et {n} de plus'
+    # Un nom et une description par bouton de config.yml (menu.visiteur.boutons).
+    boutons:
+      warps:
+        nom: '&dWarps de l''île'
+        description:
+          - ''
+          - '&8&l« &7Les endroits où l''île vous'
+          - '&7laisse aller. &8&l»'
+          - ''
+          - '{liste-warps}'
+          - ''
+          - '&7&o(( &d&oCliquez pour les voir &7&o))'
   types:
     titre: '&8&l{nom} &8| Apparence'
     # {type} = nom de l'apparence, {jake} = nom de Jake sous cette apparence.

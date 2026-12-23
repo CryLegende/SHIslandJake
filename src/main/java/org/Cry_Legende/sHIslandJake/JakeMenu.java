@@ -7,7 +7,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -21,15 +20,18 @@ import java.util.UUID;
 import java.util.function.UnaryOperator;
 
 /**
- * Réglages de Jake (apparence, visibilité, position, Jake discret) et choix de l'apparence. Ouvert et cliqué sur le
- * fil principal.
+ * Réglages de Jake (apparence, visibilité, position, Jake discret, phrase pour les visiteurs) et choix de l'apparence.
+ * Ouvert et cliqué sur le fil principal.
  */
-final class JakeMenu implements InventoryHolder {
+final class JakeMenu implements MenuDeJake {
 
     enum Kind {
         MAIN,
         TYPES
     }
+
+    /** Caractères par ligne de la phrase de l'île, dans la description de son bouton. */
+    private static final int LARGEUR_PHRASE = 34;
 
     private final SHIslandJake plugin;
     private final Kind kind;
@@ -75,13 +77,7 @@ final class JakeMenu implements InventoryHolder {
         Settings.Frame frame = kind == Kind.MAIN ? s.mainFrame : s.typesFrame;
         String actuelle = s.apparence(d.type()).id();
         inventory = Bukkit.createInventory(this, frame.size(), Messages.chat(m.text(menu + "titre", "nom", name)));
-        if (frame.fill() != null) {
-            for (int slot = 0; slot < frame.size(); slot++) {
-                put(slot, pane(frame.fill()));
-            }
-        }
-        panes(frame.ring(), frame.ringSlots());
-        panes(frame.accent(), frame.accentSlots());
+        cadre(inventory, frame);
         if (frame.headSlot() >= 0) {
             put(frame.headSlot(), item(Icons.make(frame.headIcon()), m.text(menu + "jake.nom", "nom", name),
                     m.lines(menu + "jake.description", "nom", name, "type", m.typeName(actuelle))));
@@ -142,6 +138,21 @@ final class JakeMenu implements InventoryHolder {
                 m.lines("menu.principal.discret.description", "nom", name,
                         "etat", m.text("menu.principal.discret.etat-" + mode, "nom", name),
                         "action", m.text("menu.principal.discret.action-" + mode, "nom", name))));
+
+        if (s.phraseEnabled) {
+            List<String> description = new ArrayList<>();
+            for (String line : m.lines("menu.principal.phrase.description", "nom", name)) {
+                if (!line.equals("{phrase}")) {
+                    description.add(line);
+                } else if (d.phrase().isEmpty()) {
+                    description.add(m.text("menu.principal.phrase.aucune", "nom", name));
+                } else {
+                    Phrase.couper(d.phrase(), LARGEUR_PHRASE).forEach(l -> description.add(
+                            m.text("menu.principal.phrase.ligne").replace("{phrase}", l)));
+                }
+            }
+            put(s.phraseSlot, item(s.phraseMaterial, m.text("menu.principal.phrase.nom", "nom", name), description));
+        }
 
         if (!back.isEmpty()) {
             put(s.backSlot, item(s.backMaterial, m.text("menu.principal.retour.nom"), List.of()));
@@ -296,7 +307,8 @@ final class JakeMenu implements InventoryHolder {
     }
 
     /** Clic dans le menu (fil principal) : l'île et le Jake sont revérifiés, le menu a pu rester ouvert. */
-    void click(Player player, int slot) {
+    @Override
+    public void click(Player player, int slot) {
         Settings s = plugin.settings();
         Island isl = plugin.islands().byId(island);
         Jake jake = plugin.registry().get(island);
@@ -317,9 +329,13 @@ final class JakeMenu implements InventoryHolder {
             } else if (slot == s.discreetSlot) {
                 plugin.commands().toggleDiscreet(player);
                 open(plugin, player, Kind.MAIN, jake, back);
+            } else if (slot == s.phraseSlot && s.phraseEnabled) {
+                plugin.sound(player, s.soundNavigation);
+                plugin.commands().askPhrase(player, jake, back);
             } else if (slot == s.backSlot && !back.isEmpty()) {
                 plugin.sound(player, s.soundNavigation);
-                goBack(player);
+                player.performCommand(back);
+                MenuDeJake.suite(plugin, player, this);
             }
             return;
         }
@@ -339,26 +355,31 @@ final class JakeMenu implements InventoryHolder {
         }
     }
 
-    /** Le menu de la commande remplace celui-ci ; si elle n'en ouvre pas, celui-ci se ferme. */
-    private void goBack(Player player) {
-        player.performCommand(back);
-        Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            if (player.isOnline() && player.getOpenInventory().getTopInventory().getHolder(false) == this) {
-                player.closeInventory();
-            }
-        }, plugin.settings().closeTicks);
+    private void put(int slot, ItemStack item) {
+        put(inventory, slot, item);
     }
 
-    private void put(int slot, ItemStack item) {
+    static void put(Inventory inventory, int slot, ItemStack item) {
         if (slot >= 0 && slot < inventory.getSize()) {
             inventory.setItem(slot, item);
         }
     }
 
-    private void panes(Material material, List<Integer> slots) {
+    /** Vitres d'un menu : remplissage, tour, accent. */
+    static void cadre(Inventory inventory, Settings.Frame frame) {
+        if (frame.fill() != null) {
+            for (int slot = 0; slot < frame.size(); slot++) {
+                put(inventory, slot, pane(frame.fill()));
+            }
+        }
+        panes(inventory, frame.ring(), frame.ringSlots());
+        panes(inventory, frame.accent(), frame.accentSlots());
+    }
+
+    private static void panes(Inventory inventory, Material material, List<Integer> slots) {
         if (material != null) {
             for (int slot : slots) {
-                put(slot, pane(material));
+                put(inventory, slot, pane(material));
             }
         }
     }
@@ -375,7 +396,7 @@ final class JakeMenu implements InventoryHolder {
         return item(new ItemStack(material), name, lore);
     }
 
-    private static ItemStack item(ItemStack stack, String name, List<String> lore) {
+    static ItemStack item(ItemStack stack, String name, List<String> lore) {
         ItemMeta meta = stack.getItemMeta();
         meta.displayName(Messages.item(name));
         List<Component> lines = new ArrayList<>(lore.size());

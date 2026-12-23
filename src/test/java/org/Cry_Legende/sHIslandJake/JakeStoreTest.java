@@ -77,6 +77,33 @@ class JakeStoreTest {
     }
 
     @Test
+    void phraseDeLIleGardee(@TempDir Path dossier) throws Exception {
+        Files.writeString(dossier.resolve("jakes.yml"), FICHIER_141, StandardCharsets.UTF_8);
+        JakeStore store = new JakeStore(dossier.toFile(), Logger.getLogger("essai"));
+        List<JakeData> lus = store.load().jakes();
+        assertEquals("", lus.get(0).phrase());
+        // apostrophe, deux-points, dièse et guillemets : la phrase revient telle quelle, par les deux lecteurs
+        String phrase = "L'île: d'ici # {joueur}, \"prends\" l'escalier:";
+        JakeRegistry registry = new JakeRegistry();
+        registry.add(new Jake(lus.get(0).withPhrase(phrase, "Cry_Legende")));
+        registry.add(new Jake(lus.get(1)));
+        store.markDirty();
+        store.ecrire("classement.yml", "seuils: 'x'\n");
+        store.close(registry);
+        assertEquals("seuils: 'x'\n", Files.readString(dossier.resolve("classement.yml"), StandardCharsets.UTF_8));
+
+        List<String> lignes = Files.readAllLines(dossier.resolve("jakes.yml"), StandardCharsets.UTF_8);
+        JakeStore relu = new JakeStore(dossier.toFile(), Logger.getLogger("essai"));
+        JakeData jake = relu.readLines(lignes).jakes().stream().filter(d -> !d.phrase().isEmpty()).findFirst().orElseThrow();
+        assertEquals(phrase, jake.phrase());
+        assertEquals("Cry_Legende", jake.auteur());
+        assertEquals(1, lignes.stream().filter(l -> l.contains("phrase-de:")).count(), "rien pour une île sans phrase");
+        // un fichier touché à la main passe par le lecteur YAML
+        Files.writeString(dossier.resolve("jakes.yml"), String.join("\n", lignes) + "\nautre:\n  - 1\n", StandardCharsets.UTF_8);
+        assertTrue(relu.load().jakes().contains(jake));
+    }
+
+    @Test
     void remplacementsAuChargement(@TempDir Path dossier) throws Exception {
         Files.writeString(dossier.resolve("jakes.yml"), FICHIER_141, StandardCharsets.UTF_8);
         Remplacements r = new Remplacements(java.util.Map.of("VILLAGER", "AVENTURIER", "WITCH", "SORCIERE"));

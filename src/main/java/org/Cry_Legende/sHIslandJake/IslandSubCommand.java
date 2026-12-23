@@ -14,7 +14,8 @@ import java.util.Locale;
  */
 final class IslandSubCommand implements SuperiorCommand {
 
-    private static final int MAX_ARGS = 3;
+    /** Assez de mots pour « /is jake phrase … ». */
+    private static final int MAX_ARGS = 100;
 
     private final SHIslandJake plugin;
     private final List<String> aliases;
@@ -67,7 +68,15 @@ final class IslandSubCommand implements SuperiorCommand {
     @Override
     public void execute(SuperiorSkyblock superiorSkyblock, CommandSender sender, String[] args) {
         if (sender instanceof Player player) {
-            plugin.sync(() -> plugin.commands().playerCommand(player, after(args)));
+            String[] rest = after(args);
+            plugin.sync(() -> {
+                if (JakeCommands.ecritPhrase(rest)) {
+                    // le texte d'un joueur passe toujours par /jake phrase, la commande que les filtres lisent
+                    plugin.phrase().envoyer(player, String.join(" ", Arrays.copyOfRange(rest, 1, rest.length)));
+                } else {
+                    plugin.commands().playerCommand(player, rest);
+                }
+            });
         }
     }
 

@@ -21,9 +21,9 @@ public final class SHIslandJake extends JavaPlugin {
     private static final long ENGINE_TICKS = 600L;
     /** Sections de config.yml dont les clés sont des entrées : jamais complétées depuis le jar. */
     private static final String[] CONTENUS_CONFIG = {"reactions", "types", "ambiance.durees",
-            "apparences.remplacements", "menu.principal.retours"};
+            "apparences.remplacements", "menu.principal.retours", "menu.visiteur.boutons"};
     /** Sections de messages.yml dont les clés sont des entrées : répliques par caractère, textes par apparence. */
-    private static final String[] CONTENUS_MESSAGES = {"repliques", "types"};
+    private static final String[] CONTENUS_MESSAGES = {"repliques", "types", "menu.visiteur.boutons"};
 
     private volatile Settings settings;
     private volatile Messages messages;
@@ -36,6 +36,8 @@ public final class SHIslandJake extends JavaPlugin {
     private JakeManager manager;
     private JakeTracker tracker;
     private Reactions reactions;
+    private Classement classement;
+    private Phrase phrase;
     private Discret discret;
     private MoveSessions moves;
     private JakeCommands commands;
@@ -98,6 +100,8 @@ public final class SHIslandJake extends JavaPlugin {
         display.setTracker(tracker);
         manager.setTracker(tracker);
         reactions = new Reactions(this);
+        classement = new Classement(this, store);
+        phrase = new Phrase(this);
         moves = new MoveSessions(this);
         commands = new JakeCommands(this);
 
@@ -134,6 +138,7 @@ public final class SHIslandJake extends JavaPlugin {
                 getLogger().info(removed + " Jake d'îles supprimées retirés.");
             }
             bonus.demarrer();
+            classement.demarrer();
         });
         getLogger().info(registry.size() + " Jake chargés (jakes.yml lu en " + loadMillis + " ms), "
                 + settings.reactions.toutes().size() + " réactions.");
@@ -143,7 +148,7 @@ public final class SHIslandJake extends JavaPlugin {
     public void onDisable() {
         // un menu resté ouvert ne serait plus protégé des clics
         for (Player player : Bukkit.getOnlinePlayers()) {
-            if (player.getOpenInventory().getTopInventory().getHolder(false) instanceof JakeMenu) {
+            if (player.getOpenInventory().getTopInventory().getHolder(false) instanceof MenuDeJake) {
                 player.closeInventory();
             }
         }
@@ -158,6 +163,12 @@ public final class SHIslandJake extends JavaPlugin {
         }
         if (bonus != null) {
             bonus.arreter();
+        }
+        if (classement != null) {
+            classement.arreter();
+        }
+        if (phrase != null) {
+            phrase.arreter();
         }
         if (placeholders != null) {
             try {
@@ -220,6 +231,8 @@ public final class SHIslandJake extends JavaPlugin {
         settings = newSettings;
         messages = newMessages;
         reactions.recharge();
+        phrase.recharge();
+        classement.demarrer();
         int replaced = manager.applyReplacements(newSettings.remplacements);
         if (replaced > 0) {
             getLogger().info("apparences.remplacements : " + replaced + " Jake ont changé d'apparence.");
@@ -322,6 +335,14 @@ public final class SHIslandJake extends JavaPlugin {
 
     Reactions reactions() {
         return reactions;
+    }
+
+    Classement classement() {
+        return classement;
+    }
+
+    Phrase phrase() {
+        return phrase;
     }
 
     Discret discret() {

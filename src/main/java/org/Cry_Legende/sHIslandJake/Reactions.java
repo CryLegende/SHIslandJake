@@ -5,6 +5,7 @@ import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
 import me.clip.placeholderapi.PlaceholderAPI;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.Particle;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryType;
@@ -53,18 +54,24 @@ final class Reactions {
 
     //DÉCLENCHEMENTS----------
 
-    /** Le joueur vient d'arriver près de ce Jake (suivi) : la réaction d'approche possible de plus haute priorité. */
+    /**
+     * Le joueur vient d'arriver près de ce Jake (suivi) : la danse de l'île qu'il n'a pas encore vue, sinon la réaction
+     * d'approche possible de plus haute priorité.
+     */
     void arrivee(Player player, Jake jake, Textes.Vue vue) {
         ReglagesReactions r = plugin.settings().reactions;
-        if (r.approche().isEmpty() || plugin.discret().est(player.getUniqueId())) {
+        if (plugin.discret().est(player.getUniqueId())) {
             return;
         }
         long start = plugin.mesures().debut();
         try {
+            if (vue.membre && plugin.classement().montrer(player, jake.island())) {
+                return;
+            }
             UUID id = player.getUniqueId();
             long now = System.currentTimeMillis();
             UnaryOperator<String> lu = lecteur(player);
-            ReglagesReactions.Reaction choisie = r.choisir(vue.membre, x -> pauses.libre(id, x.nom(), now),
+            ReglagesReactions.Reaction choisie = r.choisir(vue.membre, x -> pauses.libre(id, pause(x, jake, vue), now),
                     x -> Condition.toutes(x.si(), lu));
             if (choisie != null) {
                 if (menuOuvert(player)) {
@@ -99,9 +106,13 @@ final class Reactions {
             }
             Proche proche = proche(player);
             if (proche == null || !r.pour().accepte(proche.vue().membre)
-                    || !pauses.libre(player.getUniqueId(), r.nom(), System.currentTimeMillis())
+                    || !pauses.libre(player.getUniqueId(), pause(r, proche.jake(), proche.vue()), System.currentTimeMillis())
                     || !Condition.toutes(r.si(), lecteur(player))) {
                 return true;
+            }
+            if ((texte == null || texte.isBlank()) && r.nom().equalsIgnoreCase(plugin.settings().danceReaction)) {
+                // demandée à la main, sans montée dans le classement : le premier palier
+                texte = danse(player, proche.jake(), r, plugin.settings().danceTiers.getFirst());
             }
             if (menuOuvert(player)) {
                 attendre(player, new Demande(r.nom(), texte));
@@ -134,6 +145,48 @@ final class Reactions {
         } finally {
             plugin.mesures().fin(Mesures.Tache.REACTIONS, start);
         }
+    }
+
+    /**
+     * Un visiteur a cliqué sur un Jake qui n'a rien d'autre à lui montrer : Jake le salue (réaction phrase.reaction, sans
+     * pause ni condition). Faux s'il ne peut pas lui parler (Jake discret).
+     */
+    boolean saluer(Player player, Jake jake) {
+        UUID id = player.getUniqueId();
+        ReglagesReactions.Reaction r = plugin.settings().reactions.get(plugin.settings().phraseReaction);
+        Map<Jake, Textes.Vue> vues = plugin.tracker().vues(id);
+        Textes.Vue vue = vues == null ? null : vues.get(jake);
+        if (r == null || vue == null || plugin.discret().est(id)) {
+            return false;
+        }
+        // un second clic ne coupe pas la phrase en cours
+        if (!plugin.textes().parle(id)) {
+            jouer(player, jake, vue, r, null);
+        }
+        return true;
+    }
+
+    /**
+     * Jake danse pour ce membre : son île vient d'entrer dans le top « palier » (danse.reaction). Faux si le joueur ne peut
+     * pas voir la danse maintenant (loin de Jake, menu ouvert, Jake discret).
+     */
+    boolean feter(Player player, UUID ile, int palier) {
+        ReglagesReactions.Reaction r = plugin.settings().reactions.get(plugin.settings().danceReaction);
+        if (r == null || plugin.discret().est(player.getUniqueId()) || menuOuvert(player)) {
+            return false;
+        }
+        Proche proche = proche(player);
+        if (proche == null || !proche.jake().island().equals(ile) || !r.pour().accepte(proche.vue().membre)) {
+            return false;
+        }
+        jouer(player, proche.jake(), proche.vue(), r, danse(player, proche.jake(), r, palier));
+        return true;
+    }
+
+    /** Ce que dit Jake en dansant : une ligne de « <repliques>-<palier> » si cette liste existe, sinon de « <repliques> ». */
+    private String danse(Player player, Jake jake, ReglagesReactions.Reaction r, int palier) {
+        String ligne = replique(player, jake, r.repliques() + "-" + palier);
+        return Messages.replace(ligne == null ? replique(player, jake, r.repliques()) : ligne, "palier", String.valueOf(palier));
     }
 
     //MENU OUVERT----------
@@ -233,12 +286,12 @@ final class Reactions {
                 vivre(player, jake);
             }
         }
-        String ligne = texte != null && !texte.isBlank() ? jetons(player, jake, texte) : replique(player, jake, r);
+        String ligne = texte != null && !texte.isBlank() ? jetons(player, jake, texte) : paroles(player, jake, vue, r);
         int dureeBulle = ligne == null ? 0 : plugin.textes().bulle(player, jake, vue, ligne);
         boolean effet = particules(player, jake, r);
         if (geste || dureeBulle > 0 || effet) {
             son(player, jake, r);
-            pauses.poser(id, r.nom(), System.currentTimeMillis(), r.pauseMillis());
+            pauses.poser(id, pause(r, jake, vue), System.currentTimeMillis(), r.pauseMillis());
             int dureeGeste = geste ? plugin.display().duree(jake, r.animation()) : 0;
             Settings s = plugin.settings();
             ambiance.reaction(id, tick, Math.max(dureeBulle, dureeGeste), dureeGeste,
@@ -256,21 +309,36 @@ final class Reactions {
         }
     }
 
+    /** La pause d'une réaction vaut pour ce joueur ; pour un visiteur, île par île : chacune l'accueille. */
+    private static String pause(ReglagesReactions.Reaction r, Jake jake, Textes.Vue vue) {
+        return vue.membre ? r.nom() : r.nom() + "/" + jake.island();
+    }
+
+    /** Ce que dit cette réaction : la phrase de l'île à un visiteur (phrase.reaction), sinon une de ses répliques. */
+    private String paroles(Player player, Jake jake, Textes.Vue vue, ReglagesReactions.Reaction r) {
+        Settings s = plugin.settings();
+        String phrase = jake.data().phrase();
+        if (s.phraseEnabled && !vue.membre && !phrase.isEmpty() && r.nom().equalsIgnoreCase(s.phraseReaction)) {
+            return jetons(player, jake, phrase);
+        }
+        return replique(player, jake, r.repliques());
+    }
+
     /**
      * Une ligne de repliques.<caractère>.<liste>, sinon de repliques.defaut.<liste> ; null s'il n'y en a pas. Ses
      * placeholders sont lus pour le joueur (une fois), puis {joueur}, {nom} et {chef} sont remplacés : ce qui vient d'un
      * joueur n'est jamais relu par PlaceholderAPI.
      */
-    private String replique(Player player, Jake jake, ReglagesReactions.Reaction r) {
-        if (r.repliques().isEmpty()) {
+    private String replique(Player player, Jake jake, String liste) {
+        if (liste.isEmpty()) {
             return null;
         }
         String caractere = apparence(jake).caractere();
-        List<String> lignes = plugin.messages().lines("repliques." + caractere + "." + r.repliques());
-        String cle = caractere + "." + r.repliques();
+        List<String> lignes = plugin.messages().lines("repliques." + caractere + "." + liste);
+        String cle = caractere + "." + liste;
         if (lignes.isEmpty() && !caractere.equals("defaut")) {
-            lignes = plugin.messages().lines("repliques.defaut." + r.repliques());
-            cle = "defaut." + r.repliques();
+            lignes = plugin.messages().lines("repliques.defaut." + liste);
+            cle = "defaut." + liste;
         }
         String ligne = repliques.tirer(player.getUniqueId(), cle, lignes);
         if (ligne == null) {
@@ -501,7 +569,7 @@ final class Reactions {
     }
 
     /** Lit les placeholders d'un texte pour ce joueur ; un même texte n'est lu qu'une fois par évaluation. */
-    static UnaryOperator<String> lecteur(Player player) {
+    static UnaryOperator<String> lecteur(OfflinePlayer player) {
         boolean papi = Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI");
         Map<String, String> lus = new HashMap<>(4);
         return text -> !papi || text.indexOf('%') < 0 ? text
