@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.logging.Level;
 
@@ -37,8 +38,13 @@ final class Phrase {
     private static final Set<String> NORMALE = Set.of("normale", "effacer", "reset");
 
     private final SHIslandJake plugin;
+    /** Bien plus que la plus longue phrase permise : le reste d'un texte envoyé par un client modifié n'est pas lu. */
+    private static final int LU_AU_PLUS = 512;
+
     private final DialogBlindness aveuglement;
     private final LiteBansMutes mutes;
+    /** Joueurs dont la phrase nettoyée repasse par les filtres. */
+    private final Set<UUID> renvois = ConcurrentHashMap.newKeySet();
 
     Phrase(SHIslandJake plugin) {
         this.plugin = plugin;
@@ -58,8 +64,13 @@ final class Phrase {
 
     /** Une ligne, sans code couleur ni caractère invisible, les espaces en trop retirées. */
     static String nettoyer(String texte) {
-        return texte == null ? "" : texte.replaceAll("[&§]#[0-9a-fA-F]{6}|&[0-9a-fk-orx]|§.?", "")
-                .replaceAll("[\\p{C}\\s]+", " ").strip();
+        String propre = texte == null ? "" : texte.substring(0, Math.min(texte.length(), LU_AU_PLUS));
+        // retirer un code peut en former un autre (« &&aa ») : jusqu'à ce que plus rien ne change
+        for (String avant = null; !propre.equals(avant); ) {
+            avant = propre;
+            propre = propre.replaceAll("[&§]#[0-9a-fA-F]{6}|&[0-9a-fk-orx]|§.?", "").replaceAll("[\\p{C}\\s]+", " ").strip();
+        }
+        return propre;
     }
 
     /** Le texte sur plusieurs lignes de « max » caractères au plus, coupé entre deux mots (un mot trop long est coupé). */
@@ -180,6 +191,15 @@ final class Phrase {
     void ecrire(Player player, Jake jake, String brut) {
         Settings s = plugin.settings();
         String texte = nettoyer(brut);
+        if (!texte.isEmpty() && !texte.equals(brut.strip()) && renvois.add(player.getUniqueId())) {
+            // les filtres ont lu le texte avec ses codes : ils relisent celui que Jake dira
+            try {
+                envoyer(player, texte);
+            } finally {
+                renvois.remove(player.getUniqueId());
+            }
+            return;
+        }
         if (texte.isEmpty() || NORMALE.contains(texte.toLowerCase(Locale.ROOT))) {
             effacer(player, jake);
         } else if (!s.phraseEnabled) {

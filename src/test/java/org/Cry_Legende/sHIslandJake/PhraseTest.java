@@ -17,6 +17,12 @@ class PhraseTest {
         assertEquals("R&D", Phrase.nettoyer("R&D"));
         assertEquals("a b", Phrase.nettoyer("a\u200B\u202Eb"));
         assertEquals("", Phrase.nettoyer(" &k "));
+        // un code retiré n'en laisse pas apparaître un autre
+        assertEquals("bc", Phrase.nettoyer("&&aabc"));
+        assertEquals("batard", Phrase.nettoyer("bat&aard"));
+        String nettoye = Phrase.nettoyer("&&&&llll&&#ff0000kfin");
+        assertEquals(nettoye, Phrase.nettoyer(nettoye));
+        assertTrue(Phrase.nettoyer("&".repeat(20_000) + "a".repeat(20_000)).length() <= 512);
         assertEquals("", Phrase.nettoyer(null));
         // un placeholder reste un texte : rien ne le lit
         assertEquals("%player_ip% {joueur}", Phrase.nettoyer("%player_ip% {joueur}"));
