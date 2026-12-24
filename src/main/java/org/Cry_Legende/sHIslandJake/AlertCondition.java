@@ -1,6 +1,6 @@
 package org.Cry_Legende.sHIslandJake;
 
-import me.clip.placeholderapi.PlaceholderAPI;
+import org.Cry_Legende.socle.Variables;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
@@ -39,7 +39,7 @@ final class AlertCondition {
         if (!Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
             return "";
         }
-        String text = PlaceholderAPI.setPlaceholders(player, s.alertPlaceholder).trim().equalsIgnoreCase(s.alertValue)
+        String text = Variables.remplacer(player, s.alertPlaceholder).trim().equalsIgnoreCase(s.alertValue)
                 ? lines(player) : "";
         cache.put(player.getUniqueId(), new Cached(text, now + s.alertCheckTicks));
         return text;
@@ -48,7 +48,7 @@ final class AlertCondition {
     private String lines(Player player) {
         StringBuilder out = new StringBuilder();
         for (String raw : plugin.messages().lines("alerte")) {
-            String line = raw.indexOf('%') >= 0 ? PlaceholderAPI.setPlaceholders(player, raw) : raw;
+            String line = raw.indexOf('%') >= 0 ? Variables.remplacer(player, raw) : raw;
             if (!line.isBlank()) {
                 out.append(out.isEmpty() ? "" : "\n").append(line);
             }

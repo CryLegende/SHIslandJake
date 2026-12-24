@@ -2,8 +2,8 @@ package org.Cry_Legende.sHIslandJake;
 
 import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
-import me.clip.placeholderapi.PlaceholderAPI;
 import org.Cry_Legende.socle.NomsJeu;
+import org.Cry_Legende.socle.Variables;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.OfflinePlayer;
@@ -346,7 +346,7 @@ final class Reactions {
             return null;
         }
         if (ligne.indexOf('%') >= 0 && Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
-            ligne = PlaceholderAPI.setPlaceholders(player, ligne);
+            ligne = Variables.remplacer(player, ligne);
         }
         return jetons(player, jake, ligne);
     }
@@ -574,7 +574,7 @@ final class Reactions {
         boolean papi = Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI");
         Map<String, String> lus = new HashMap<>(4);
         return text -> !papi || text.indexOf('%') < 0 ? text
-                : lus.computeIfAbsent(text, t -> PlaceholderAPI.setPlaceholders(player, t));
+                : lus.computeIfAbsent(text, t -> Variables.remplacer(player, t));
     }
 
     private Settings.Apparence apparence(Jake jake) {

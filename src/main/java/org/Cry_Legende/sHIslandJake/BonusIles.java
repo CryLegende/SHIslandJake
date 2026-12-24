@@ -3,6 +3,7 @@ package org.Cry_Legende.sHIslandJake;
 import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
 import me.clip.placeholderapi.PlaceholderAPI;
+import org.Cry_Legende.socle.Variables;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitTask;
@@ -375,7 +376,7 @@ final class BonusIles {
             // comme les répliques des réactions : ses placeholders sont lus pour le joueur
             String ligne = replique;
             if (ligne.indexOf('%') >= 0 && Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
-                ligne = PlaceholderAPI.setPlaceholders(player, ligne);
+                ligne = Variables.remplacer(player, ligne);
             }
             if (reaction.isEmpty()) {
                 plugin.reactions().dire(player, ligne);
