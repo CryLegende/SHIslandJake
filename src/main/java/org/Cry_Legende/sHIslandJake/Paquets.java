@@ -13,6 +13,7 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEn
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnEntity;
 import io.github.retrooper.packetevents.util.SpigotReflectionUtil;
 import net.kyori.adventure.text.Component;
+import org.Cry_Legende.socle.Numeros;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
@@ -29,18 +30,18 @@ import java.util.UUID;
 final class Paquets {
 
     // Métadonnées (26.3) : celles d'un display, d'un text display, d'une interaction
-    private static final int DELAY = 8;
-    private static final int SCALE_TICKS = 9;
-    private static final int SCALE = 12;
-    private static final int BILLBOARD = 15;
-    private static final int TEXT = 23;
-    private static final int LINE_WIDTH = 24;
-    private static final int BACKGROUND = 25;
-    private static final int STYLE = 27;
+    private static final int DELAY = Numeros.DELAI_FONDU;
+    private static final int SCALE_TICKS = Numeros.DUREE_FONDU;
+    private static final int SCALE = Numeros.ECHELLE;
+    private static final int BILLBOARD = Numeros.FACE_AU_JOUEUR;
+    private static final int TEXT = Numeros.TEXTE;
+    private static final int LINE_WIDTH = Numeros.LARGEUR_LIGNE;
+    private static final int BACKGROUND = Numeros.FOND;
+    private static final int STYLE = Numeros.STYLE_TEXTE;
     private static final byte SHADOW = 0x01;
-    private static final int BOX_WIDTH = 8;
-    private static final int BOX_HEIGHT = 9;
-    private static final int BOX_RESPONSIVE = 10;
+    private static final int BOX_WIDTH = Numeros.ZONE_LARGEUR;
+    private static final int BOX_HEIGHT = Numeros.ZONE_HAUTEUR;
+    private static final int BOX_RESPONSIVE = Numeros.ZONE_REPOND;
 
     /** Apparence d'un texte : orientation, fond (null = celui de Minecraft), ombre, largeur de ligne. */
     record Style(byte billboard, Integer background, boolean shadow, int lineWidth) {
