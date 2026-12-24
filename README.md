@@ -6,7 +6,7 @@
 
 *Jake, le PNJ de chaque île SuperiorSkyblock2, qui parle, réagit à ce que fait le joueur et lance une commande au clic.*
 
-<img src="https://img.shields.io/badge/Paper-26.3-f2a900?style=for-the-badge" alt="Paper 26.3"> <img src="https://img.shields.io/badge/Java-25-e76f00?style=for-the-badge" alt="Java 25"> <img src="https://img.shields.io/badge/SkyHand-Opale-3aa655?style=for-the-badge" alt="SkyHand Opale">
+<img src="https://img.shields.io/badge/Paper-26.4-f2a900?style=for-the-badge" alt="Paper 26.4"> <img src="https://img.shields.io/badge/Java-25-e76f00?style=for-the-badge" alt="Java 25"> <img src="https://img.shields.io/badge/SkyHand-Opale-3aa655?style=for-the-badge" alt="SkyHand Opale">
 
 </div>
 
@@ -135,16 +135,9 @@ Le texte donné à `react` ou `say` est pris tel quel (l'appelant lit ses placeh
 | `shislandjake.deplacer` | Déplacer Jake sur son île (`/jake deplacer`). | `true` |
 | `shislandjake.visibilite` | Cacher ou montrer Jake (`/jake visibilite`). | `true` |
 | `shislandjake.phrase` | Écrire la phrase que Jake dit aux visiteurs de son île (`/jake phrase`). | `true` |
-| `shislandjake.type.*` | Toutes les apparences de la configuration par défaut (parent des six suivantes). | `op` |
-| `shislandjake.type.villager` | Jake en villageois. | `op` |
-| `shislandjake.type.evoker` | Jake en évocateur. | `op` |
-| `shislandjake.type.pillager` | Jake en pillard. | `op` |
-| `shislandjake.type.vindicator` | Jake en vindicateur. | `op` |
-| `shislandjake.type.wandering_trader` | Jake en marchand ambulant. | `op` |
-| `shislandjake.type.witch` | Jake en sorcière (Jakie). | `op` |
 | `shislandjake.personnages` | Utiliser les apparences obtenues (`apparences.permission-usage`), donné aux grades VIP et plus ; une apparence qui a son propre `types.<ID>.permission-usage` ne le demande pas. | `op` |
 | `shislandjake.bypass` | Cliquer sur le Jake de n'importe quelle île comme un membre, quand le menu des visiteurs est coupé (`visiteur.menu`). | `op` |
-| `shislandjake.admin` | Toutes les sous-commandes de `/shislandjake`, `shislandjake.bypass` et `shislandjake.type.*` (parent des sept suivantes). | `op` |
+| `shislandjake.admin` | Toutes les sous-commandes de `/shislandjake` et `shislandjake.bypass` (parent des sept suivantes). | `op` |
 | `shislandjake.admin.reload` | `/shislandjake reload`. | `op` |
 | `shislandjake.admin.info` | `/shislandjake info`. | `op` |
 | `shislandjake.admin.delete` | `/shislandjake delete`. | `op` |
@@ -153,7 +146,7 @@ Le texte donné à `react` ou `say` est pris tel quel (l'appelant lit ses placeh
 | `shislandjake.admin.react` | `/shislandjake react`. | `op` |
 | `shislandjake.admin.say` | `/shislandjake say`. | `op` |
 
-Les droits des apparences sont `op` par défaut : les joueurs les reçoivent par leur groupe.
+Une apparence peut aussi demander un droit à elle pour être obtenue (`types.<ID>.permission`, nom libre), `op` par défaut : les joueurs le reçoivent par leur groupe.
 
 ## Placeholders
 

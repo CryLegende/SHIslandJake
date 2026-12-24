@@ -37,34 +37,6 @@ permissions:
   shislandjake.phrase:
     description: Écrire la phrase que Jake dit aux visiteurs de son île (/jake phrase).
     default: true
-  shislandjake.type.*:
-    description: Toutes les apparences de Jake de la configuration par défaut.
-    default: op
-    children:
-      shislandjake.type.villager: true
-      shislandjake.type.evoker: true
-      shislandjake.type.pillager: true
-      shislandjake.type.vindicator: true
-      shislandjake.type.wandering_trader: true
-      shislandjake.type.witch: true
-  shislandjake.type.villager:
-    description: Jake en villageois.
-    default: op
-  shislandjake.type.evoker:
-    description: Jake en évocateur.
-    default: op
-  shislandjake.type.pillager:
-    description: Jake en pillard.
-    default: op
-  shislandjake.type.vindicator:
-    description: Jake en vindicateur.
-    default: op
-  shislandjake.type.wandering_trader:
-    description: Jake en marchand ambulant.
-    default: op
-  shislandjake.type.witch:
-    description: Jake en sorcière (Jakie).
-    default: op
   shislandjake.personnages:
     description: Utiliser les apparences obtenues (apparences.permission-usage), donné aux grades VIP et plus.
     default: op
@@ -83,7 +55,6 @@ permissions:
       shislandjake.admin.react: true
       shislandjake.admin.say: true
       shislandjake.bypass: true
-      shislandjake.type.*: true
   shislandjake.admin.reload:
     description: Recharger config.yml (réactions comprises) et messages.yml (/shislandjake reload).
     default: op

@@ -85,21 +85,19 @@
 #    shislandjake.deplacer        déplacer Jake (tout le monde)
 #    shislandjake.visibilite      cacher ou montrer Jake (tout le monde)
 #    shislandjake.phrase          écrire la phrase de Jake pour les visiteurs de son île (tout le monde)
-#    shislandjake.type.<type>     droit d'obtention d'une apparence qui en demande un
-#                                 (types.<ID>.permission) ; op par défaut
-#    shislandjake.type.*          toutes les apparences de la configuration par défaut (op)
 #    shislandjake.personnages     utiliser les apparences obtenues (apparences.permission-usage),
 #                                 donné aux grades VIP et plus (op) ; une apparence qui a son
 #                                 propre types.<ID>.permission-usage demande celui-là
 #    shislandjake.bypass          cliquer sur le Jake de n'importe quelle île comme un membre, quand visiteur.menu
 #                                 est à false (op)
-#    shislandjake.admin           toutes les sous-commandes de /shislandjake, bypass, type.* (op)
+#    shislandjake.admin           toutes les sous-commandes de /shislandjake et bypass (op)
 #    shislandjake.admin.<sous-commande>   reload, info, delete, clearphrase, stats, react, say
+#    Une apparence peut aussi demander un droit à elle pour être obtenue (types.<ID>.permission) : son nom est libre.
 #
 #  Placeholders
-#    %shislandjake_type%          apparence du Jake de l'île du joueur (VILLAGER...)
+#    %shislandjake_type%          apparence du Jake de l'île du joueur (AVENTURIER...)
 #    %shislandjake_type_nom%      nom de l'apparence (messages.yml, types)
-#    %shislandjake_nom%           nom de Jake selon son apparence (Jake, Jakie)
+#    %shislandjake_nom%           nom de Jake selon son apparence (messages.yml, types.<ID>.jake, sinon Jake)
 #    %shislandjake_visible%       visible ou caché (messages.yml, placeholders)
 #    %shislandjake_discret%       oui si le joueur a rendu Jake discret (messages.yml, placeholders)
 #    Bonus d'île (île du joueur, connecté ou non ; voir « bonus ») :
@@ -388,16 +386,10 @@ apparences:
   permission-usage: shislandjake.personnages
   # Ancien identifiant → nouveau, appliqué aux Jake de jakes.yml au démarrage et au rechargement : fait passer toutes
   # les îles d'une apparence à une autre ; l'ancienne n'est plus proposée. L'apparence de secours peut être remplacée :
-  # elle reste dans « types » pour dessiner Jake quand un modèle manque, sans être proposée.
-  # Le jour où le modèle JAKE_aventurier est en production : décommentez les six lignes ci-dessous et rechargez.
-  # (Avant cela, un Jake de ces apparences est déjà dessiné en Aventurier, mais jakes.yml garde l'ancien nom.)
+  # elle reste dans « types » pour dessiner Jake quand un modèle manque, sans être proposée. Exemple :
+  # « VILLAGER: AVENTURIER » (sans le # devant).
   remplacements:
   #  VILLAGER: AVENTURIER
-  #  EVOKER: AVENTURIER
-  #  PILLAGER: AVENTURIER
-  #  VINDICATOR: AVENTURIER
-  #  WANDERING_TRADER: AVENTURIER
-  #  WITCH: AVENTURIER
   # Zone cliquable d'un modèle quand ni son apparence (zone-clic) ni son dessin ne la donnent, en blocs ; largeur-max
   # borne la largeur prise d'après le dessin (un objet tenu à bout de bras ne l'élargit pas trop).
   zone-clic:
@@ -440,7 +432,7 @@ ambiance:
 # libre (AVENTURIER, ARBRE...). Nom, phrase de caractère et texte d'obtention : messages.yml, types.<ID>. Comment
 # ajouter un personnage : LISEZ-MOI.txt.
 #   modele            nom d'un bloc de BlockDisplayCreator (custom-blocks) : Jake est ce modèle ; taille = son échelle
-#   mob               sans « modele » : type Minecraft dessiné par FancyNpcs (VILLAGER, WITCH...) ; absent = l'identifiant
+#   mob               sans « modele » : type Minecraft dessiné par FancyNpcs (VILLAGER...) ; absent = l'identifiant
 #   icone             objet de la carte : matériau, tête HeadDatabase (hdb-81626) ou tête texturée (basehead-<base64>)
 #   hauteur           bas du nom au-dessus des pieds de Jake, en blocs ; absent pour un modèle = d'après son dessin
 #   zone-clic         largeur et hauteur de la zone cliquable d'un modèle ; absente = d'après son dessin

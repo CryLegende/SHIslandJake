@@ -214,17 +214,6 @@ types:
       - '&7et une histoire à raconter.'
   VILLAGER:
     nom: Villageois
-  EVOKER:
-    nom: Évocateur
-  PILLAGER:
-    nom: Pillard
-  VINDICATOR:
-    nom: Vindicateur
-  WANDERING_TRADER:
-    nom: Marchand
-  WITCH:
-    nom: Sorcière
-    jake: Jakie
   # Personnages à venir : décommentez avec leur bloc de config.yml (types).
   #ARBRE:
   #  nom: Arbre
