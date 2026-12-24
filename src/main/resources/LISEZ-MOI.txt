@@ -169,7 +169,7 @@ puis le nouveau.
   apparences:
     remplacements:
       VILLAGER: AVENTURIER
-      WITCH: AVENTURIER
+      ANCIENNE_APPARENCE: AVENTURIER
 
 Au rechargement et à chaque démarrage, tous les Jake de ces apparences passent à la nouvelle.
 L'ancienne n'est plus proposée. L'apparence de secours (apparences.secours) peut être remplacée :
