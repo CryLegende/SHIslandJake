@@ -14,6 +14,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.logging.Level;
 
 public final class SHIslandJake extends JavaPlugin {
@@ -66,6 +67,7 @@ public final class SHIslandJake extends JavaPlugin {
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
+        verifierSons();
 
         islands = new Islands();
         alerts = new AlertCondition(this);
@@ -229,6 +231,7 @@ public final class SHIslandJake extends JavaPlugin {
         display.releaseAll();
         settings = newSettings;
         messages = newMessages;
+        verifierSons();
         reactions.recharge();
         phrase.recharge();
         classement.demarrer();
@@ -282,6 +285,7 @@ public final class SHIslandJake extends JavaPlugin {
         if (sound == null || sound.isBlank() || sound.trim().equalsIgnoreCase("none")) {
             return;
         }
+        Sound son = son(sound);
         String[] parts = sound.trim().split("\\s+");
         float volume = 1f;
         float pitch = 1f;
@@ -296,9 +300,23 @@ public final class SHIslandJake extends JavaPlugin {
             getLogger().warning("Son illisible dans la config (« nom volume pitch » attendu) : " + sound);
             return;
         }
-        Sound son = NomsJeu.son(parts[0], getLogger(), "config.yml, sons");
         if (son != null) {
             player.playSound(player.getLocation(), son, volume, pitch);
+        }
+    }
+
+    /** Le son écrit au début de « nom volume pitch » ; null pour un nom que le jeu ne connaît pas, dit dans la console. */
+    private Sound son(String ecrit) {
+        return NomsJeu.son(ecrit.trim().split("\\s+")[0], getLogger(), "config.yml, sons");
+    }
+
+    /** Au chargement, dit tout de suite les sons mal écrits plutôt qu'au premier clic d'un joueur. */
+    private void verifierSons() {
+        for (String ecrit : List.of(settings.soundClick, settings.soundMenu, settings.soundNavigation, settings.soundSuccess,
+                settings.soundRefusal)) {
+            if (!ecrit.isBlank() && !ecrit.trim().equalsIgnoreCase("none")) {
+                son(ecrit);
+            }
         }
     }
 
