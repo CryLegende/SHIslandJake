@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHIslandJake;
 
+import org.Cry_Legende.socle.Couleurs;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 
@@ -14,7 +15,6 @@ class PhraseTest {
     void sansCouleurNiCaractereInvisible() {
         assertEquals("Bienvenue chez moi !", Phrase.nettoyer("  &a&lBienvenue   &#FF00AAchez\n§cmoi ! "));
         assertEquals("Moi & toi", Phrase.nettoyer("Moi & toi"));
-        assertEquals("R&D", Phrase.nettoyer("R&D"));
         assertEquals("a b", Phrase.nettoyer("a\u200B\u202Eb"));
         assertEquals("", Phrase.nettoyer(" &k "));
         // un code retiré n'en laisse pas apparaître un autre
@@ -26,6 +26,25 @@ class PhraseTest {
         assertEquals("", Phrase.nettoyer(null));
         // un placeholder reste un texte : rien ne le lit
         assertEquals("%player_ip% {joueur}", Phrase.nettoyer("%player_ip% {joueur}"));
+    }
+
+    @Test
+    void codesEnMajusculesRetires() {
+        assertEquals("Shop & Casino", Phrase.nettoyer("Shop & Casino"));
+        assertEquals("Shop & Casino", Phrase.nettoyer("&A&LShop &R& &CCasino&K"));
+        assertEquals("Shop", Phrase.nettoyer("&#FFAA00Shop"));
+        // retirer un code en majuscule peut en former un autre
+        assertEquals("fin", Phrase.nettoyer("&&KKfin"));
+    }
+
+    /** Ce que l'affichage lit comme un code est retiré, tout autre « & » reste écrit. */
+    @Test
+    void memesCodesQueLAffichage() {
+        for (char c = 33; c < 127; c++) {
+            String texte = "a&" + c + "z";
+            boolean code = !Couleurs.codes(texte).equals(texte);
+            assertEquals(code ? "az" : texte, Phrase.nettoyer(texte), texte);
+        }
     }
 
     @Test

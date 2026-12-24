@@ -25,6 +25,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.logging.Level;
+import java.util.regex.Pattern;
 
 /**
  * La phrase que Jake dit aux visiteurs d'une île (config.yml, « phrase »). Un membre l'écrit dans une fenêtre, ou tape
@@ -37,6 +38,8 @@ final class Phrase {
     private static final int LARGEUR = 300;
     /** Mots qui, seuls après /jake phrase, rendent à Jake ses répliques. */
     private static final Set<String> NORMALE = Set.of("normale", "effacer", "reset");
+    /** Les codes que lit l'affichage (Couleurs du socle), lettres en majuscules comprises, et tout « § ». */
+    private static final Pattern CODE = Pattern.compile("[&§]#[0-9a-fA-F]{6}|&[0-9a-fk-orxA-FK-ORX]|§.?");
 
     private final SHIslandJake plugin;
     /** Bien plus que la plus longue phrase permise : le reste d'un texte envoyé par un client modifié n'est pas lu. */
@@ -63,13 +66,16 @@ final class Phrase {
 
     //TEXTE----------
 
-    /** Une ligne, sans code couleur ni caractère invisible, les espaces en trop retirées. */
+    /**
+     * Une ligne, sans caractère invisible ni aucun des codes que l'affichage lit ({@code &c}, {@code &C}, {@code &#rrggbb}),
+     * les espaces en trop retirées. Un « & » qui n'est pas suivi d'un code reste écrit.
+     */
     static String nettoyer(String texte) {
         String propre = texte == null ? "" : texte.substring(0, Math.min(texte.length(), LU_AU_PLUS));
         // retirer un code peut en former un autre (« &&aa ») : jusqu'à ce que plus rien ne change
         for (String avant = null; !propre.equals(avant); ) {
             avant = propre;
-            propre = propre.replaceAll("[&§]#[0-9a-fA-F]{6}|&[0-9a-fk-orx]|§.?", "").replaceAll("[\\p{C}\\s]+", " ").strip();
+            propre = CODE.matcher(propre).replaceAll("").replaceAll("[\\p{C}\\s]+", " ").strip();
         }
         return propre;
     }
