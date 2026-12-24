@@ -7,9 +7,6 @@ import org.bukkit.entity.Player;
  */
 interface Corps {
 
-    /** Crée le dessin s'il manque ; faux si c'est impossible ici (modèle introuvable, moteur absent). */
-    boolean montrer(Jake jake);
-
     /** Le retire à tous. */
     void retirer(Jake jake);
 

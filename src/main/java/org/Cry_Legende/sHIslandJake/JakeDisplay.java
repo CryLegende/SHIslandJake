@@ -41,10 +41,6 @@ final class JakeDisplay {
         this.tracker = tracker;
     }
 
-    CorpsModele modeles() {
-        return modele;
-    }
-
     /**
      * Le Jake est dessiné (créé s'il ne l'était pas, redessiné si son modèle a été lâché) ; faux si son monde ou son
      * chunk n'est pas chargé, ou si le moteur lit encore son modèle (il est redemandé au tick suivant).

@@ -42,11 +42,6 @@ public final class Settings {
         public boolean estModele() {
             return !modele.isEmpty();
         }
-
-        /** L'apparence s'obtient (droit ou conditions) : elle demande aussi le droit d'usage. */
-        public boolean aObtention() {
-            return !permission.isEmpty() || !obtention.isEmpty();
-        }
     }
 
     /** Ce qu'un joueur peut faire d'une apparence dans le menu Apparence. */
@@ -515,13 +510,13 @@ public final class Settings {
         return particle != null && particle.getDataType() == Void.class;
     }
 
-    /** Durée d'une animation d'un modèle selon la configuration (ambiance.durees, sinon duree-defaut-secondes), en ticks. */
     /** La durée de cette animation est-elle écrite dans ambiance.durees ? */
     public boolean dureeEcrite(String modele, String animation) {
         Map<String, Integer> m = animationTicks.get(modele);
         return m != null && m.containsKey(animation);
     }
 
+    /** Durée d'une animation d'un modèle selon la configuration (ambiance.durees, sinon duree-defaut-secondes), en ticks. */
     public int animationTicks(String modele, String animation) {
         Map<String, Integer> m = animationTicks.get(modele);
         Integer t = m == null ? null : m.get(animation);
@@ -641,9 +636,9 @@ public final class Settings {
         try {
             return switch (Display.Billboard.valueOf(name.trim().toUpperCase(Locale.ROOT))) {
                 case FIXED -> 0;
-                case VERTICAL -> 1;
                 case HORIZONTAL -> 2;
                 case CENTER -> 3;
+                default -> 1;
             };
         } catch (IllegalArgumentException e) {
             log.warning("hologramme.orientation inconnue : VERTICAL est utilisée.");

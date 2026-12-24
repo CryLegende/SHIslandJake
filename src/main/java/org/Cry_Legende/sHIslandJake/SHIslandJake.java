@@ -13,7 +13,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 
-import java.io.File;
 import java.io.IOException;
 import java.util.logging.Level;
 
@@ -58,10 +57,6 @@ public final class SHIslandJake extends JavaPlugin {
     public void onEnable() {
         Socle.demarrer(this);
         mainThread = Thread.currentThread();
-        saveDefaultConfig();
-        if (!new File(getDataFolder(), "messages.yml").exists()) {
-            saveResource("messages.yml", false);
-        }
         poserGuide();
         try {
             settings = new Settings(readConfig(), getLogger());
@@ -279,7 +274,10 @@ public final class SHIslandJake extends JavaPlugin {
         }
     }
 
-    /** Joue au joueur seul « nom [volume [pitch]] » (volume et pitch valent 1 s'ils manquent) ; vide ou « none » = aucun son. */
+    /**
+     * Joue au joueur seul « nom [volume [pitch]] » (volume et pitch valent 1 s'ils manquent) ; vide ou « none » = aucun son. Un nom
+     * que le jeu ne connaît pas est dit dans la console et ne joue rien : il n'arrête jamais l'action en cours.
+     */
     void sound(Player player, String sound) {
         if (sound == null || sound.isBlank() || sound.trim().equalsIgnoreCase("none")) {
             return;

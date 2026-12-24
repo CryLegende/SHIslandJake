@@ -80,14 +80,6 @@ final class JakeManager {
         return jake;
     }
 
-    void add(JakeData data) {
-        Jake previous = registry.add(new Jake(data));
-        if (previous != null) {
-            display.release(previous);
-        }
-        store.markDirty();
-    }
-
     void move(Jake jake, Location target, float yaw) {
         display.release(jake);
         tracker.oublierIle(jake.island());

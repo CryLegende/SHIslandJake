@@ -230,11 +230,6 @@ final class CorpsModele implements Corps {
     }
 
     @Override
-    public boolean montrer(Jake jake) {
-        return essayer(jake) == EssaisModele.Resultat.MONTRE;
-    }
-
-    @Override
     public void retirer(Jake jake) {
         Object shown = jake.modele();
         jake.setModele(null);

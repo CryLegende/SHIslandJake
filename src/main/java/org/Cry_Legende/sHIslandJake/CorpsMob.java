@@ -53,13 +53,6 @@ final class CorpsMob implements Corps {
         return true;
     }
 
-    /** L'apparence du Jake si c'est un mob, sinon celle de secours. */
-    @Override
-    public boolean montrer(Jake jake) {
-        Settings.Apparence a = plugin.settings().apparence(jake.data().type());
-        return montrer(jake, a.estModele() ? plugin.settings().secours : a);
-    }
-
     @Override
     public void retirer(Jake jake) {
         Npc handle = jake.handle();

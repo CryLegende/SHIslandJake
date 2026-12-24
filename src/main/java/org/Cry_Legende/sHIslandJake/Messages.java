@@ -1,8 +1,7 @@
 package org.Cry_Legende.sHIslandJake;
 
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.TextDecoration;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import org.Cry_Legende.socle.Couleurs;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -16,9 +15,6 @@ import java.util.Locale;
  */
 public final class Messages {
 
-    private static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.builder()
-            .character('&').hexCharacter('#').hexColors().build();
-
     private final YamlConfiguration file;
 
     Messages(YamlConfiguration file) {
@@ -29,7 +25,7 @@ public final class Messages {
     public void send(CommandSender to, String key, String... replacements) {
         String text = replace(file.getString("chat." + key), replacements);
         if (!text.isEmpty()) {
-            to.sendMessage(LEGACY.deserialize(text));
+            to.sendMessage(chat(text));
         }
     }
 
@@ -76,12 +72,12 @@ public final class Messages {
     }
 
     public static Component chat(String text) {
-        return LEGACY.deserialize(text);
+        return Couleurs.composant(text);
     }
 
     /** Texte d'objet de menu : couleurs lues, sans l'italique que le jeu ajoute. */
     public static Component item(String text) {
-        return LEGACY.deserialize(text).decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE);
+        return Couleurs.droit(text);
     }
 
     public static String replace(String text, String... replacements) {
