@@ -1,6 +1,7 @@
 package org.Cry_Legende.sHIslandJake;
 
 import com.bgsoftware.superiorskyblock.api.SuperiorSkyblockAPI;
+import org.Cry_Legende.socle.Socle;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.PluginCommand;
@@ -53,6 +54,7 @@ public final class SHIslandJake extends JavaPlugin {
 
     @Override
     public void onEnable() {
+        Socle.demarrer(this);
         mainThread = Thread.currentThread();
         saveDefaultConfig();
         if (!new File(getDataFolder(), "messages.yml").exists()) {

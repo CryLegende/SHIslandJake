@@ -1,6 +1,7 @@
 package org.Cry_Legende.sHIslandJake;
 
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.Cry_Legende.socle.NomsJeu;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.command.CommandSender;
