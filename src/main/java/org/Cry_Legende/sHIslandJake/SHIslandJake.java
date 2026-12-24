@@ -1,8 +1,10 @@
 package org.Cry_Legende.sHIslandJake;
 
 import com.bgsoftware.superiorskyblock.api.SuperiorSkyblockAPI;
+import org.Cry_Legende.socle.NomsJeu;
 import org.Cry_Legende.socle.Socle;
 import org.bukkit.Bukkit;
+import org.bukkit.Sound;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.configuration.InvalidConfigurationException;
@@ -296,7 +298,10 @@ public final class SHIslandJake extends JavaPlugin {
             getLogger().warning("Son illisible dans la config (« nom volume pitch » attendu) : " + sound);
             return;
         }
-        player.playSound(player.getLocation(), parts[0], volume, pitch);
+        Sound son = NomsJeu.son(parts[0], getLogger(), "config.yml, sons");
+        if (son != null) {
+            player.playSound(player.getLocation(), son, volume, pitch);
+        }
     }
 
     Settings settings() {
