@@ -3,6 +3,7 @@ package org.Cry_Legende.sHIslandJake;
 import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
 import net.kyori.adventure.text.Component;
+import org.Cry_Legende.socle.Icones;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -79,7 +80,7 @@ final class JakeMenu implements MenuDeJake {
         inventory = Bukkit.createInventory(this, frame.size(), Messages.chat(m.text(menu + "titre", "nom", name)));
         cadre(inventory, frame);
         if (frame.headSlot() >= 0) {
-            put(frame.headSlot(), item(Icons.make(frame.headIcon()), m.text(menu + "jake.nom", "nom", name),
+            put(frame.headSlot(), item(Icones.objet(frame.headIcon(), Material.PAPER), m.text(menu + "jake.nom", "nom", name),
                     m.lines(menu + "jake.description", "nom", name, "type", m.typeName(actuelle))));
         }
         if (kind == Kind.MAIN) {
@@ -119,7 +120,7 @@ final class JakeMenu implements MenuDeJake {
                 lore.add(line);
             }
         }
-        put(s.typeSlot, item(Icons.make(s.apparence(d.type()).icone()), m.text("menu.principal.type.nom", "nom", name), lore));
+        put(s.typeSlot, item(Icones.objet(s.apparence(d.type()).icone(), Material.PAPER), m.text("menu.principal.type.nom", "nom", name), lore));
 
         String state = d.visible() ? "visible" : "cache";
         put(s.visibilitySlot, item(d.visible() ? s.visibleMaterial : s.hiddenMaterial,
@@ -209,7 +210,7 @@ final class JakeMenu implements MenuDeJake {
                 bonus = bonus(type, e, estPosee, inconnu);
             }
             String typeName = m.typeName(type.id());
-            ItemStack stack = item(Icons.make(type.icone()), m.text("menu.types.type.nom", "type", typeName,
+            ItemStack stack = item(Icones.objet(type.icone(), Material.PAPER), m.text("menu.types.type.nom", "type", typeName,
                     "jake", m.jakeName(type.id())), carte(type, etat, lecteur, bonus));
             if (etat.equals("actuel")) {
                 ItemMeta meta = stack.getItemMeta();

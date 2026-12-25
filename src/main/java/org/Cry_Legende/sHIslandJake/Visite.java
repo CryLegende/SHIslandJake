@@ -3,7 +3,9 @@ package org.Cry_Legende.sHIslandJake;
 import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.bgsoftware.superiorskyblock.api.island.warps.IslandWarp;
 import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
+import org.Cry_Legende.socle.Icones;
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 
@@ -92,7 +94,7 @@ final class Visite implements MenuDeJake {
                 phrase = m.text("menu.visiteur.jake.sans-phrase");
             }
             List<String> dite = Phrase.description(m, Messages.replace(phrase, jetons), LARGEUR_PHRASE);
-            JakeMenu.put(inventory, frame.headSlot(), JakeMenu.item(Icons.make(frame.headIcon()),
+            JakeMenu.put(inventory, frame.headSlot(), JakeMenu.item(Icones.objet(frame.headIcon(), Material.PAPER),
                     m.text("menu.visiteur.jake.nom", jetons),
                     lignes(m, "menu.visiteur.jake.description", lu, nommee, "phrase", dite, jetons)));
         }
@@ -106,7 +108,7 @@ final class Visite implements MenuDeJake {
         for (int i = 0; i < cases.size(); i++) {
             Settings.Bouton b = boutons.get(i);
             String base = "menu.visiteur.boutons." + b.cle() + ".";
-            JakeMenu.put(inventory, cases.get(i), JakeMenu.item(Icons.make(b.icone()), m.text(base + "nom", jetons),
+            JakeMenu.put(inventory, cases.get(i), JakeMenu.item(Icones.objet(b.icone(), Material.PAPER), m.text(base + "nom", jetons),
                     lignes(m, base + "description", lu, nommee, "liste-warps", liste, jetons)));
             commandes.put(cases.get(i), Messages.replace(b.commande(), jetons));
         }

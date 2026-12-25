@@ -1,6 +1,7 @@
 package org.Cry_Legende.sHIslandJake;
 
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.Cry_Legende.socle.Icones;
 import org.Cry_Legende.socle.NomsJeu;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -600,13 +601,9 @@ public final class Settings {
                 }
             }
             String icone = b.icone().trim();
-            String lower = icone.toLowerCase(Locale.ROOT);
-            if (!lower.startsWith("hdb-") && !lower.startsWith("basehead-")) {
-                Material icon = Material.matchMaterial(icone);
-                if (icon == null || !icon.isItem()) {
-                    log.warning("types." + b.id() + ".icone « " + icone + " » inconnue : VILLAGER_SPAWN_EGG est utilisée.");
-                    icone = "VILLAGER_SPAWN_EGG";
-                }
+            if (!Icones.existe(icone)) {
+                log.warning("types." + b.id() + ".icone « " + icone + " » inconnue : VILLAGER_SPAWN_EGG est utilisée.");
+                icone = "VILLAGER_SPAWN_EGG";
             }
             result.put(b.id(), new Apparence(b.id(), b.modele(), b.taille(), mob, icone, b.hauteur(), b.zoneLargeur(),
                     b.zoneHauteur(), b.permission(), b.caractere(), b.sons(), b.scenes(), b.vie(), b.obtention(),

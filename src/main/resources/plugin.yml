@@ -10,7 +10,6 @@ depend:
   - packetevents
 softdepend:
   - BlockDisplayCreator
-  - HeadDatabase
   - LiteBans
   - PlaceholderAPI
 
