@@ -78,7 +78,7 @@ Réglages de Jake (`/jake reglages`, accroupi + clic, ou `/jake` quand `jake-san
 | Accueil des visiteurs | La phrase que Jake dit aux visiteurs de l'île, voir plus haut. |
 | Retour | Commande `menu.principal.retour-commande` (le guide sur Opale), ou celle de `menu.principal.retours` selon d'où vient le joueur (`/jake reglages <origine>`). |
 
-Le menu Apparence suit la charte des menus de SkyHand (mêmes vitres et même tête que les réglages) : une carte par apparence proposée, dans l'ordre de `types`, centrée dans les lignes du milieu (cinq au plus par ligne), avec une page de plus seulement si les cartes ne tiennent pas. Chaque carte montre l'icône de l'apparence (`types.<ID>.icone` : matériau ou tête `basehead-%shskins_tete_<nom>%`), son nom et sa phrase de caractère (`types.<ID>.description` de `messages.yml`), et son état : actuelle (marquée), utilisable, pas encore obtenue (avec `types.<ID>.obtention-texte` et, si `obtention-valeur` est donnée, où en est le joueur : « niveau 4 / 10 »), ou obtenue mais réservée aux grades VIP et plus. L'apparence de secours nommée dans `apparences.secours` et les apparences remplacées ne sont jamais montrées.
+Le menu Apparence suit la charte des menus de SkyHand (mêmes vitres et même tête que les réglages) : une carte par apparence proposée, dans l'ordre de `types`, centrée dans les lignes du milieu (cinq au plus par ligne), avec une page de plus seulement si les cartes ne tiennent pas. Chaque carte montre l'icône de l'apparence (`types.<ID>.icone` : matériau ou tête `texture-<empreinte>`), son nom et sa phrase de caractère (`types.<ID>.description` de `messages.yml`), et son état : actuelle (marquée), utilisable, pas encore obtenue (avec `types.<ID>.obtention-texte` et, si `obtention-valeur` est donnée, où en est le joueur : « niveau 4 / 10 »), ou obtenue mais réservée aux grades VIP et plus. L'apparence de secours nommée dans `apparences.secours` et les apparences remplacées ne sont jamais montrées.
 
 Les apparences s'obtiennent en jouant : `types.<ID>.obtention` est une liste de conditions lues pour le joueur (écrites comme les `si` des réactions), au dessin du menu et au moment du choix, avec `types.<ID>.permission` en plus si elle est donnée. Une apparence qui s'obtient demande aussi un droit d'usage : `apparences.permission-usage` (`shislandjake.personnages`, donné aux grades VIP et plus), ou le sien, `types.<ID>.permission-usage`, écrit vide pour qu'elle s'utilise dès qu'elle est obtenue. Une apparence sans obtention (l'Aventurier) est à tout le monde. Une apparence déjà choisie n'est jamais retirée. Un Jake dont l'apparence n'est plus dans `types`, ou qui a l'apparence de secours, est dessiné avec `jake.type`.
 
@@ -101,7 +101,7 @@ Le plugin garde lui-même ses Jake (`jakes.yml`) ; ils ne sont dessinés que là
 ## Dépendances
 
 - Obligatoires : `SuperiorSkyblock2`, `FancyNpcs` (corps de secours), `packetevents` (textes, bulles, zone cliquable)
-- Optionnelles : `BlockDisplayCreator` (corps « modèle » ; sans lui, le corps de secours), `PlaceholderAPI` (alerte, conditions, placeholders, niveaux du bonus d'île), `SHSkins` (têtes des menus, par leur nom dans son `tetes.yml`), `LiteBans` (un joueur muet n'écrit pas la phrase des visiteurs)
+- Optionnelles : `BlockDisplayCreator` (corps « modèle » ; sans lui, le corps de secours), `PlaceholderAPI` (alerte, conditions, placeholders, niveaux du bonus d'île), `SHSkins` (base commune des têtes), `LiteBans` (un joueur muet n'écrit pas la phrase des visiteurs)
 
 ## Commandes
 

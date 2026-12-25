@@ -72,8 +72,8 @@ Apparence. Voici un exemple complet.
 ARBRE est l'identifiant du personnage, en majuscules. Après « modele », le nom du fichier du
 modèle. Après « scenes » et « vie », des noms d'animations de ce fichier : une animation qui n'y
 est pas est signalée une fois dans la console et n'est pas jouée. L'icône de la carte du menu est
-un objet (OAK_SAPLING) ou une tête de SHSkins, comme dans les menus (basehead-%shskins_tete_<nom>%,
-le nom est dans plugins/SHSkins/tetes.yml). Le caractère choisit les répliques de Jake sous ce
+un objet (OAK_SAPLING) ou une tête, par l'empreinte de son image (texture-<empreinte>, la fin
+de son adresse textures.minecraft.net). Le caractère choisit les répliques de Jake sous ce
 personnage (voir plus bas).
 
 Les lignes « obtention » sont des conditions, toutes vraies pour obtenir le personnage. Elles

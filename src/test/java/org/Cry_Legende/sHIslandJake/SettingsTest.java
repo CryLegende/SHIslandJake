@@ -141,7 +141,7 @@ class SettingsTest {
                 types:
                   ARBRE:
                     modele: JAKE_arbre
-                    icone: basehead-%shskins_tete_jake%
+                    icone: texture-35e7109b3cbc8500ef2d63c4cf10b56b14d359ca4d97cc82bc585de665bff88c
                     obtention:
                       - "%shjobs_player_level_bucheron% >= 10"
                       - "illisible"
@@ -152,7 +152,7 @@ class SettingsTest {
         ApparencesLues.Brute a = types.get("ARBRE");
         assertEquals(List.of("%shjobs_player_level_bucheron% >= 10", "illisible"), a.obtention());
         assertEquals("%shjobs_player_level_bucheron%", a.obtentionValeur());
-        assertEquals("basehead-%shskins_tete_jake%", a.icone());
+        assertEquals("texture-35e7109b3cbc8500ef2d63c4cf10b56b14d359ca4d97cc82bc585de665bff88c", a.icone());
         // une condition illisible est gardée (fausse) et signalée : l'apparence n'est jamais donnée à tous
         assertTrue(avertissements.stream().anyMatch(m -> m.contains("illisible")), avertissements.toString());
         assertTrue(types.get("AVENTURIER").obtention().isEmpty());

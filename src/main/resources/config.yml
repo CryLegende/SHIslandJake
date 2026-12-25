@@ -434,7 +434,7 @@ ambiance:
 # ajouter un personnage : LISEZ-MOI.txt.
 #   modele            nom d'un bloc de BlockDisplayCreator (custom-blocks) : Jake est ce modèle ; taille = son échelle
 #   mob               sans « modele » : type Minecraft dessiné par FancyNpcs (VILLAGER...) ; absent = l'identifiant
-#   icone             objet de la carte : matériau, ou tête de SHSkins (basehead-%shskins_tete_<nom>%), comme dans les menus
+#   icone             objet de la carte : matériau, ou tête par l'empreinte de son image (texture-<empreinte>), comme dans les menus
 #   hauteur           bas du nom au-dessus des pieds de Jake, en blocs ; absent pour un modèle = d'après son dessin
 #   zone-clic         largeur et hauteur de la zone cliquable d'un modèle ; absente = d'après son dessin
 #   caractere         jeu de répliques (messages.yml, repliques.<caractère>) ; absent = defaut
@@ -619,7 +619,7 @@ menu:
   # « contour-cases » et « accent-cases » dans un menu donnent d'autres cases.
   contour: BLACK_STAINED_GLASS_PANE
   accent: CYAN_STAINED_GLASS_PANE
-  # Tête de Jake en haut des menus : matériau, ou tête de SHSkins (basehead-%shskins_tete_<nom>%).
+  # Tête de Jake en haut des menus : matériau, ou tête par l'empreinte de son image (texture-<empreinte>).
   jake-objet: PLAYER_HEAD
   # Ticks laissés à la commande du bouton retour pour ouvrir son menu avant que celui-ci se ferme.
   fermeture-ticks: 6
@@ -659,7 +659,7 @@ menu:
     # Boutons, dans l'ordre (cinq au plus par ligne, centrés). Textes : messages.yml, menu.visiteur.boutons.<bouton>.
     #   si        conditions, toutes vraies pour le montrer (écrites comme celles des réactions) ; les placeholders sont lus
     #             pour le chef de l'île, même absent ; {warps} = nombre de warps publics de l'île
-    #   icone     matériau, ou tête de SHSkins (basehead-%shskins_tete_<nom>%)
+    #   icone     matériau, ou tête par l'empreinte de son image (texture-<empreinte>)
     #   commande  lancée par le visiteur, comme s'il la tapait ; {chef}, {joueur}
     # Le menu s'ouvre si au moins un bouton qui a des conditions est montré.
     boutons:
