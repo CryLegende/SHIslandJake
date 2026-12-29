@@ -2,6 +2,7 @@ package org.Cry_Legende.sHIslandJake;
 
 import com.bgsoftware.superiorskyblock.api.SuperiorSkyblockAPI;
 import org.Cry_Legende.socle.NomsJeu;
+import org.Cry_Legende.socle.Rideau;
 import org.Cry_Legende.socle.Socle;
 import org.bukkit.Bukkit;
 import org.bukkit.Sound;
@@ -57,6 +58,8 @@ public final class SHIslandJake extends JavaPlugin {
     @Override
     public void onEnable() {
         Socle.demarrer(this);
+        // ce que montre le plugin n'est plus dessiné derrière un mur
+        Rideau.tirer(this);
         mainThread = Thread.currentThread();
         poserGuide();
         try {

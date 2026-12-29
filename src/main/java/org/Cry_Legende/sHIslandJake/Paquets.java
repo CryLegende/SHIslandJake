@@ -14,6 +14,7 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSp
 import io.github.retrooper.packetevents.util.SpigotReflectionUtil;
 import net.kyori.adventure.text.Component;
 import org.Cry_Legende.socle.Numeros;
+import org.Cry_Legende.socle.RideauPaquets;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
@@ -78,6 +79,7 @@ final class Paquets {
             try {
                 user.writePacketSilently(packet);
                 ecrit = true;
+                RideauPaquets.voir(player, packet);
                 return true;
             } catch (RuntimeException ignored) {
                 // joueur en cours de déconnexion
