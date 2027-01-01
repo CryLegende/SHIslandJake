@@ -136,7 +136,7 @@ final class JakeListener implements Listener {
 
     @EventHandler
     public void onClickJake(PlayerUseUnknownEntityEvent event) {
-        // une entité qui n'est pas à Jake (autre plugin) ne repasse pas par le fil principal
+        // une entité qui n'est pas la zone d'un Jake ne repasse pas par le fil principal
         if (!plugin.registry().isJakeEntity(event.getEntityId())) {
             return;
         }
@@ -146,11 +146,11 @@ final class JakeListener implements Listener {
         }
         Player player = event.getPlayer();
         int entityId = event.getEntityId();
-        plugin.sync(() -> clickJake(player, entityId));
+        plugin.sync(() -> clickJake(player, plugin.registry().byEntity(entityId)));
     }
 
-    private void clickJake(Player player, int entityId) {
-        Jake jake = plugin.registry().byEntity(entityId);
+    /** Un clic sur ce Jake ; null s'il vient d'être retiré. Fil principal. */
+    void clickJake(Player player, Jake jake) {
         if (jake == null || !player.isOnline()) {
             return;
         }

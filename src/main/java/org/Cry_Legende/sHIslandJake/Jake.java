@@ -1,6 +1,6 @@
 package org.Cry_Legende.sHIslandJake;
 
-import de.oliver.fancynpcs.api.Npc;
+import org.Cry_Legende.sHAffichages.api.Pnj;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -8,7 +8,7 @@ import org.bukkit.World;
 import java.util.UUID;
 
 /**
- * Le Jake d'une île. Ses données changent par remplacement de {@link JakeData} ; son corps (PNJ FancyNpcs ou modèle de
+ * Le Jake d'une île. Ses données changent par remplacement de {@link JakeData} ; son corps (PNJ de SHAffichages ou modèle de
  * BlockDisplayCreator) n'est créé qu'au passage d'un joueur et n'est touché que depuis le fil principal. Les textes
  * et la zone cliquable gardent les mêmes numéros d'entité toute la vie du Jake : un nouvel envoi remplace toujours
  * ce qu'un joueur aurait gardé.
@@ -20,7 +20,7 @@ final class Jake {
     private Corps corps;
     /** Apparence réellement dessinée (celle de secours quand le modèle manque). */
     private Settings.Apparence dessinee;
-    private Npc handle;
+    private Pnj handle;
     /** Modèle montré par BlockDisplayCreator, gardé en Object pour que le plugin tourne sans lui. */
     private Object modele;
     /** Bas du nom au-dessus des pieds, et zone cliquable d'un modèle (0 = pas de zone). */
@@ -118,11 +118,11 @@ final class Jake {
         this.bornesProvisoires = provisoires;
     }
 
-    Npc handle() {
+    Pnj handle() {
         return handle;
     }
 
-    void setHandle(Npc handle) {
+    void setHandle(Pnj handle) {
         this.handle = handle;
     }
 
@@ -203,15 +203,5 @@ final class Jake {
 
     void seen(long now) {
         lastSeen = now;
-    }
-
-    /** Joueur parti : le PNJ FancyNpcs l'oublie. */
-    void forget(UUID player) {
-        if (handle != null) {
-            handle.getIsVisibleForPlayer().remove(player);
-            handle.getIsLookingAtPlayer().remove(player);
-            handle.getIsTeamCreated().remove(player);
-            handle.getLastPlayerInteraction().remove(player);
-        }
     }
 }

@@ -3,7 +3,7 @@ package org.Cry_Legende.sHIslandJake;
 import org.bukkit.entity.Player;
 
 /**
- * Ce qui dessine Jake : le PNJ de FancyNpcs (corps de secours) ou un modèle de BlockDisplayCreator. Fil principal.
+ * Ce qui dessine Jake : une créature de SHAffichages (corps de secours) ou un modèle de BlockDisplayCreator. Fil principal.
  */
 interface Corps {
 

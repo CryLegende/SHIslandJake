@@ -27,7 +27,7 @@
 #
 #  Le corps de Jake vient de son apparence (« types ») : un modèle de
 #  BlockDisplayCreator (« modele ») ou, en secours, un mob dessiné par
-#  FancyNpcs (« mob »). Si le modèle manque (BlockDisplayCreator absent,
+#  SHAffichages (« mob »). Si le modèle manque (BlockDisplayCreator absent,
 #  fichier introuvable), Jake est dessiné avec l'apparence
 #  « apparences.secours » : il n'y a jamais d'île sans Jake.
 #
@@ -433,7 +433,7 @@ ambiance:
 # libre (AVENTURIER, ARBRE...). Nom, phrase de caractère et texte d'obtention : messages.yml, types.<ID>. Comment
 # ajouter un personnage : LISEZ-MOI.txt.
 #   modele            nom d'un bloc de BlockDisplayCreator (custom-blocks) : Jake est ce modèle ; taille = son échelle
-#   mob               sans « modele » : type Minecraft dessiné par FancyNpcs (VILLAGER...) ; absent = l'identifiant
+#   mob               sans « modele » : type Minecraft dessiné par SHAffichages (VILLAGER...) ; absent = l'identifiant
 #   icone             objet de la carte : matériau, ou tête par l'empreinte de son image (texture-<empreinte>), comme dans les menus
 #   hauteur           bas du nom au-dessus des pieds de Jake, en blocs ; absent pour un modèle = d'après son dessin
 #   zone-clic         largeur et hauteur de la zone cliquable d'un modèle ; absente = d'après son dessin

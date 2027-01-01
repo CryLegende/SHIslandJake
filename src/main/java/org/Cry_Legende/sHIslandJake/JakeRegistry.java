@@ -12,7 +12,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Tous les Jake, retrouvables sans parcourir la liste : par île (lisible depuis tout fil, pour les
- * placeholders), par numéro d'entité (clic d'un joueur sur le PNJ ou sur la zone d'un modèle) et par position, dans
+ * placeholders), par numéro d'entité (clic d'un joueur sur la zone d'un modèle) et par position, dans
  * une grille de cases de 32 blocs. Hors lecture par île et tri des numéros d'entité, tout se fait sur le fil principal.
  */
 final class JakeRegistry {
@@ -80,12 +80,12 @@ final class JakeRegistry {
         return entities.get(entityId);
     }
 
-    /** Ce numéro est-il celui d'un Jake (PNJ ou zone) ? Depuis n'importe quel fil. */
+    /** Ce numéro est-il celui de la zone d'un Jake ? Depuis n'importe quel fil. */
     boolean isJakeEntity(int entityId) {
         return ids.contains(entityId);
     }
 
-    /** Jake dessinés en ce moment (par FancyNpcs ou par BlockDisplayCreator). */
+    /** Jake dessinés en ce moment (par SHAffichages ou par BlockDisplayCreator). */
     Collection<Jake> drawn() {
         return drawn;
     }

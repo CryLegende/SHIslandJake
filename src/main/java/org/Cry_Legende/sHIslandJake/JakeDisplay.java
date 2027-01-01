@@ -11,7 +11,7 @@ import java.util.UUID;
 
 /**
  * Choisit le corps de chaque Jake : le modèle de son apparence (BlockDisplayCreator) quand le moteur le connaît, sinon
- * le corps de secours (FancyNpcs, apparence « apparences.secours ») ; jamais d'île sans Jake. Un modèle que le moteur
+ * le corps de secours (SHAffichages, apparence « apparences.secours ») ; jamais d'île sans Jake. Un modèle que le moteur
  * connaît mais n'a pas encore lu est redemandé au tick suivant ({@link EssaisModele}) ; un Jake resté en secours
  * réessaie son modèle de temps en temps, et ne quitte le villageois que si le modèle s'est montré. Un avertissement par
  * apparence dont le modèle manque, et par scène absente d'un modèle, une fois. Fil principal.
@@ -32,7 +32,7 @@ final class JakeDisplay {
         this.plugin = plugin;
         this.registry = registry;
         this.textes = textes;
-        this.mob = new CorpsMob(plugin, registry);
+        this.mob = new CorpsMob(plugin);
         this.modele = new CorpsModele(plugin);
         this.modele.revoir();
     }
@@ -365,13 +365,5 @@ final class JakeDisplay {
             dureesSignalees.clear();
         }
         modele.signalerDurees(dureesSignalees);
-    }
-
-    /** Joueur parti : les PNJ l'oublient. */
-    void forget(Player player) {
-        UUID id = player.getUniqueId();
-        for (Jake jake : registry.drawn()) {
-            jake.forget(id);
-        }
     }
 }

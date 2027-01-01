@@ -1,7 +1,6 @@
 package org.Cry_Legende.sHIslandJake;
 
-import de.oliver.fancynpcs.api.FancyNpcsPlugin;
-import de.oliver.fancynpcs.api.Npc;
+import org.Cry_Legende.sHAffichages.api.Pnj;
 import com.bgsoftware.superiorskyblock.api.island.Island;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -27,14 +26,13 @@ import java.util.logging.Level;
  * est regardée). Repère aussi l'arrivée d'un joueur près de Jake ({@link Arrivees}). Fil principal.
  *
  * <p>Corps de secours : Jake se tourne vers chaque joueur qui s'approche, et seulement pour lui, par
- * {@link Npc#lookAt}. Le passage lent (« intervalle-ticks ») range dans {@code looks} les Jake à moins de
+ * {@link Pnj#regarder}. Le passage lent (« intervalle-ticks ») range dans {@code looks} les Jake à moins de
  * « distance-regard » + {@link #LOOK_MARGIN} blocs d'un joueur ; le passage rapide (« intervalle-regard-ticks ») ne
  * parcourt que ceux-là, et saute un joueur immobile dont Jake a fini de tourner. Un modèle regarde seul (son fichier).
  */
 final class JakeTracker {
 
     private static final long JOIN_DELAY = 40L;
-    private static final double EYE_HEIGHT = 1.62;
     private static final long FORGET_SWEEP = 1200L;
     /** Blocs au-delà de « distance-regard » où un Jake est déjà suivi : un joueur en marche ne les franchit pas entre deux passages lents. */
     private static final double LOOK_MARGIN = 4.0;
@@ -45,7 +43,7 @@ final class JakeTracker {
 
     /** Orientation de Jake telle que ce joueur la voit, et si elle suit le joueur. */
     private static final class Look {
-        final Npc handle;
+        final Pnj handle;
         final World world;
         float yaw;
         float pitch;
@@ -58,7 +56,7 @@ final class JakeTracker {
         double py;
         double pz;
 
-        Look(Npc handle, World world, float yaw, float pitch) {
+        Look(Pnj handle, World world, float yaw, float pitch) {
             this.handle = handle;
             this.world = world;
             this.yaw = yaw;
@@ -84,7 +82,6 @@ final class JakeTracker {
     private BukkitTask forgetTask;
     private BukkitTask blocksTask;
     private int pass;
-    private volatile boolean lookFailureLogged;
 
     JakeTracker(SHIslandJake plugin, JakeRegistry registry, JakeDisplay display, Textes textes) {
         this.plugin = plugin;
@@ -172,7 +169,6 @@ final class JakeTracker {
         looks.remove(id);
         etats.remove(id);
         arrivees.oublier(id);
-        display.forget(player);
         textes.oublier(id);
         plugin.alerts().forget(player);
     }
@@ -384,7 +380,7 @@ final class JakeTracker {
                 }
                 arrivals.add(jake);
             }
-            Npc handle = jake.handle();
+            Pnj handle = jake.handle();
             if (settings.lookAtPlayers && handle != null && distance <= lookRange) {
                 if (myLooks == null) {
                     myLooks = new HashMap<>();
@@ -555,12 +551,12 @@ final class JakeTracker {
     private boolean turn(Jake jake, Look look, Player player, double px, double py, double pz, double eyes,
                          double enter, double leave, double step, Settings settings) {
         JakeData d = jake.data();
-        Npc handle = look.handle;
+        Pnj handle = look.handle;
         look.px = px;
         look.py = py;
         look.pz = pz;
         look.settled = false;
-        if (!handle.isShownFor(player)) {
+        if (!handle.vuPar(player)) {
             // pas encore envoyé, ou retiré au joueur : il le recevra à son orientation d'origine
             look.yaw = d.yaw();
             look.pitch = d.pitch();
@@ -578,7 +574,7 @@ final class JakeTracker {
         if (follow) {
             double horizontal = Math.hypot(dx, dz);
             targetYaw = horizontal < LOOK_MIN_HORIZONTAL ? look.yaw : (float) Math.toDegrees(Math.atan2(-dx, dz));
-            double rise = eyes - (d.y() + eyeHeight(handle));
+            double rise = eyes - (d.y() + handle.hauteurYeux());
             double limit = settings.lookMaxPitch;
             targetPitch = (float) Math.max(-limit, Math.min(limit, -Math.toDegrees(Math.atan2(rise, horizontal))));
         }
@@ -595,23 +591,8 @@ final class JakeTracker {
         }
         look.yaw = wrap(look.yaw + (float) Math.max(-step, Math.min(step, turnYaw)));
         look.pitch += (float) Math.max(-step, Math.min(step, turnPitch));
-        Location where = new Location(look.world, d.x(), d.y(), d.z(), look.yaw, look.pitch);
-        FancyNpcsPlugin.get().getNpcThread().submit(() -> {
-            try {
-                handle.lookAt(player, where);
-            } catch (Exception | LinkageError e) {
-                if (!lookFailureLogged) {
-                    lookFailureLogged = true;
-                    plugin.getLogger().log(Level.WARNING, "Jake ne peut pas tourner vers le joueur : " + e, e);
-                }
-            }
-        });
+        handle.regarder(player, look.yaw, look.pitch);
         return true;
-    }
-
-    private static double eyeHeight(Npc handle) {
-        float height = handle.getEyeHeight();
-        return height > 0 ? height : EYE_HEIGHT;
     }
 
     /** Ramène un angle en degrés dans [-180, 180]. */

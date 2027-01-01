@@ -39,6 +39,7 @@ public final class SHIslandJake extends JavaPlugin {
     private JakeDisplay display;
     private JakeManager manager;
     private JakeTracker tracker;
+    private final JakeListener listener = new JakeListener(this);
     private Reactions reactions;
     private Classement classement;
     private Phrase phrase;
@@ -109,7 +110,7 @@ public final class SHIslandJake extends JavaPlugin {
         moves = new MoveSessions(this);
         commands = new JakeCommands(this);
 
-        getServer().getPluginManager().registerEvents(new JakeListener(this), this);
+        getServer().getPluginManager().registerEvents(listener, this);
         PluginCommand jake = getCommand("jake");
         jake.setExecutor(commands.player());
         jake.setTabCompleter(commands.player());
@@ -349,6 +350,10 @@ public final class SHIslandJake extends JavaPlugin {
 
     JakeDisplay display() {
         return display;
+    }
+
+    JakeListener listener() {
+        return listener;
     }
 
     JakeTracker tracker() {

@@ -1,28 +1,21 @@
 package org.Cry_Legende.sHIslandJake;
 
-import de.oliver.fancynpcs.api.FancyNpcsPlugin;
-import de.oliver.fancynpcs.api.Npc;
-import de.oliver.fancynpcs.api.NpcData;
-import org.bukkit.Bukkit;
+import org.Cry_Legende.sHAffichages.api.Affichages;
+import org.Cry_Legende.sHAffichages.api.Pnj;
+import org.Cry_Legende.sHAffichages.api.ReglagesPnj;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 
-import java.util.Map;
-import java.util.UUID;
-
 /**
- * Corps de secours : un PNJ FancyNpcs créé par l'adaptateur sans passer par son NpcManager (ni sauvegarde ni boucle de
- * visibilité de FancyNpcs). Le regard par joueur est fait par le suivi ({@link JakeTracker}). Seule classe qui crée et
- * retire les PNJ de FancyNpcs. Fil principal.
+ * Corps de secours : une créature montrée par SHAffichages, jamais écrite dans son fichier. Il choisit seul à qui la montrer
+ * (distance, murs). Le regard par joueur est fait par le suivi ({@link JakeTracker}). Fil principal.
  */
 final class CorpsMob implements Corps {
 
     private final SHIslandJake plugin;
-    private final JakeRegistry registry;
 
-    CorpsMob(SHIslandJake plugin, JakeRegistry registry) {
+    CorpsMob(SHIslandJake plugin) {
         this.plugin = plugin;
-        this.registry = registry;
     }
 
     /** Dessine le Jake sous cette apparence (une apparence « mob »). */
@@ -35,53 +28,28 @@ final class CorpsMob implements Corps {
             return false;
         }
         Settings settings = plugin.settings();
-        JakeData d = jake.data();
-        NpcData data = new NpcData("shislandjake-" + d.island(), d.island(), location);
-        data.setType(apparence.mob());
-        data.setVisibilityDistance(settings.viewDistance);
-        data.setCollidable(false);
-        data.setShowInTab(false);
-        data.setGlowing(settings.glowing);
-        data.setGlowingColor(settings.glowColor);
-        data.setDisplayName("<empty>");
-
-        Npc handle = FancyNpcsPlugin.get().getNpcAdapter().apply(data);
-        handle.setSaveToFile(false);
-        handle.create();
+        Pnj handle = Affichages.pnj(plugin, "shislandjake-" + jake.data().island(), new ReglagesPnj(location).type(apparence.mob())
+                .distance(settings.viewDistance).contour(settings.glowing ? settings.glowColor : null));
+        handle.auClic((player, left) -> {
+            if (!left || plugin.settings().leftClick) {
+                plugin.sync(() -> plugin.listener().clickJake(player, jake));
+            }
+        });
         jake.setHandle(handle);
-        registry.link(handle.getEntityId(), jake);
         return true;
     }
 
     @Override
     public void retirer(Jake jake) {
-        Npc handle = jake.handle();
-        if (handle == null) {
-            return;
+        Pnj handle = jake.handle();
+        if (handle != null) {
+            jake.setHandle(null);
+            handle.retirer();
         }
-        registry.unlink(handle.getEntityId());
-        jake.setHandle(null);
-        // Sur le fil de FancyNpcs, pour chaque joueur qui voit le PNJ (l'ordre des tâches de ce fil est gardé)
-        FancyNpcsPlugin.get().getNpcThread().submit(() -> {
-            for (Map.Entry<UUID, Boolean> viewer : handle.getIsVisibleForPlayer().entrySet()) {
-                Player player = viewer.getValue() ? Bukkit.getPlayer(viewer.getKey()) : null;
-                if (player != null) {
-                    handle.remove(player);
-                }
-            }
-        });
     }
 
-    /**
-     * FancyNpcs décide lui-même d'après la distance et le monde du joueur. Tant que le PNJ est montré à ce joueur, rien
-     * n'est demandé : une tâche sur le fil de FancyNpcs par passage et par joueur coûterait pour rien.
-     */
     @Override
     public void voir(Jake jake, Player joueur, boolean visible) {
-        Npc handle = jake.handle();
-        if (handle != null && (!visible || !handle.isShownFor(joueur))) {
-            handle.checkAndUpdateVisibility(joueur);
-        }
     }
 
     @Override
