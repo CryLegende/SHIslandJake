@@ -31,7 +31,7 @@ public final class Settings {
 
     /**
      * Une apparence de Jake. {@code modele} non vide = un modèle de BlockDisplayCreator ({@code taille} = son échelle),
-     * sinon {@code mob} = le corps de secours dessiné par SHAffichages. {@code hauteur} et la zone cliquable valent NaN
+     * sinon {@code mob} = le corps de secours dessiné par SHNPCHolograms. {@code hauteur} et la zone cliquable valent NaN
      * quand elles doivent venir du dessin du modèle. {@code permissionUsage} null = apparences.permission-usage ;
      * {@code bonus} null = l'apparence ne donne pas de bonus d'île.
      */
@@ -67,7 +67,7 @@ public final class Settings {
     public record Bouton(String cle, List<String> si, String icone, String commande) {
     }
 
-    /** Apparence de secours quand la configuration n'en a aucune dessinable par SHAffichages. */
+    /** Apparence de secours quand la configuration n'en a aucune dessinable par SHNPCHolograms. */
     private static final Apparence VILLAGEOIS = new Apparence("VILLAGER", "", 1f, EntityType.VILLAGER,
             "VILLAGER_SPAWN_EGG", 2.1, Double.NaN, Double.NaN, "", "defaut", Map.of(), List.of(), List.of(), List.of(), "",
             null, null);
@@ -142,7 +142,7 @@ public final class Settings {
 
     /** Apparences, dans l'ordre du menu, par identifiant en majuscules. */
     public final Map<String, Apparence> types;
-    /** Apparence dessinée par SHAffichages quand un modèle manque. */
+    /** Apparence dessinée par SHNPCHolograms quand un modèle manque. */
     public final Apparence secours;
     public final String usagePermission;
     /** Identifiant de l'apparence de secours nommée dans apparences.secours (jamais proposée) ; vide = aucune. */
@@ -616,7 +616,7 @@ public final class Settings {
         return result;
     }
 
-    /** Type d'entité que SHAffichages sait dessiner sans skin ; null s'il est inconnu. */
+    /** Type d'entité que SHNPCHolograms sait dessiner sans skin ; null s'il est inconnu. */
     static EntityType entityType(String name, Logger log, String where) {
         EntityType type = NomsJeu.entite(name, null, null);
         if (type != null && type != EntityType.PLAYER && type != EntityType.UNKNOWN && type.isAlive()) {

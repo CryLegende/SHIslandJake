@@ -6,7 +6,7 @@ author: Cry_Legende
 description: Jake, le PNJ de chaque île SuperiorSkyblock2, qui parle, réagit à ce que fait le joueur et lance une commande au clic.
 depend:
   - SuperiorSkyblock2
-  - SHAffichages
+  - SHNPCHolograms
   - packetevents
 softdepend:
   - BlockDisplayCreator

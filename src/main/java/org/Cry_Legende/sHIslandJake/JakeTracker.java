@@ -1,6 +1,6 @@
 package org.Cry_Legende.sHIslandJake;
 
-import org.Cry_Legende.sHAffichages.api.Pnj;
+import org.Cry_Legende.sHNPCHolograms.api.Pnj;
 import com.bgsoftware.superiorskyblock.api.island.Island;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;

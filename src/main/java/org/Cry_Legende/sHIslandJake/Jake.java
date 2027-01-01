@@ -1,6 +1,6 @@
 package org.Cry_Legende.sHIslandJake;
 
-import org.Cry_Legende.sHAffichages.api.Pnj;
+import org.Cry_Legende.sHNPCHolograms.api.Pnj;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -8,7 +8,7 @@ import org.bukkit.World;
 import java.util.UUID;
 
 /**
- * Le Jake d'une île. Ses données changent par remplacement de {@link JakeData} ; son corps (PNJ de SHAffichages ou modèle de
+ * Le Jake d'une île. Ses données changent par remplacement de {@link JakeData} ; son corps (PNJ de SHNPCHolograms ou modèle de
  * BlockDisplayCreator) n'est créé qu'au passage d'un joueur et n'est touché que depuis le fil principal. Les textes
  * et la zone cliquable gardent les mêmes numéros d'entité toute la vie du Jake : un nouvel envoi remplace toujours
  * ce qu'un joueur aurait gardé.

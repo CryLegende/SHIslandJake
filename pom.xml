@@ -13,7 +13,7 @@
 
     <groupId>org.Cry_Legende</groupId>
     <artifactId>SHIslandJake</artifactId>
-    <version>2.6.1</version>
+    <version>2.6.2</version>
     <packaging>jar</packaging>
 
     <name>SHIslandJake</name>
@@ -68,8 +68,8 @@
         <!-- Corps de secours de Jake ; l'API publiée de la 2.11.0 est celle de la 2.12.1 installée -->
         <dependency>
             <groupId>org.Cry_Legende</groupId>
-            <artifactId>SHAffichages</artifactId>
-            <version>1.0.0</version>
+            <artifactId>SHNPCHolograms</artifactId>
+            <version>1.1.0</version>
             <scope>provided</scope>
         </dependency>
         <!-- Textes au-dessus de Jake et zone cliquable d'un modèle : entités envoyées en paquets -->

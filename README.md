@@ -25,7 +25,7 @@ Utilisé sur : **Opale**.
 Le corps vient de l'apparence de Jake (`types`) :
 
 - **un modèle de BlockDisplayCreator** (`modele`, `taille`) : rien n'est écrit dans le monde, le moteur le montre aux joueurs proches, avec son regard, son sommeil et ses animations. Une zone cliquable (entité « interaction » envoyée en paquets) prend les clics, à la taille du dessin ou de `zone-clic` ;
-- **un mob dessiné par SHAffichages** (`mob`), le corps de secours : il se tourne vers chaque joueur qui s'approche (`affichage.regarder-joueurs`), et seulement pour lui.
+- **un mob dessiné par SHNPCHolograms** (`mob`), le corps de secours : il se tourne vers chaque joueur qui s'approche (`affichage.regarder-joueurs`), et seulement pour lui.
 
 Si le modèle d'une apparence manque (BlockDisplayCreator absent, fichier introuvable), Jake est dessiné avec l'apparence `apparences.secours` et un avertissement est écrit en console, une fois par apparence : il n'y a jamais d'île sans Jake. Un modèle que le moteur connaît mais n'a pas encore lu (premier dessin demandé depuis une commande) est redemandé au tick suivant, sans passer par le secours. Un Jake resté en secours réessaie son modèle toutes les `apparences.reessai-modele-secondes`, et tous reprennent leur modèle quand BlockDisplayCreator revient. Le nom se pose au-dessus du dessin du modèle (`apparences.marge-texte`), la zone cliquable à sa largeur (au plus `apparences.zone-clic.largeur-max`). `apparences.remplacements` fait passer toutes les îles d'une apparence à une autre (« VILLAGER: AVENTURIER »), au démarrage et au rechargement.
 
@@ -100,7 +100,7 @@ Le plugin garde lui-même ses Jake (`jakes.yml`) ; ils ne sont dessinés que là
 
 ## Dépendances
 
-- Obligatoires : `SuperiorSkyblock2`, `SHAffichages` (corps de secours), `packetevents` (textes, bulles, zone cliquable)
+- Obligatoires : `SuperiorSkyblock2`, `SHNPCHolograms` (corps de secours), `packetevents` (textes, bulles, zone cliquable)
 - Optionnelles : `BlockDisplayCreator` (corps « modèle » ; sans lui, le corps de secours), `PlaceholderAPI` (alerte, conditions, placeholders, niveaux du bonus d'île), `SHSkins` (base commune des têtes), `LiteBans` (un joueur muet n'écrit pas la phrase des visiteurs)
 
 ## Commandes

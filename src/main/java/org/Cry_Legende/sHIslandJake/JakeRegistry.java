@@ -85,7 +85,7 @@ final class JakeRegistry {
         return ids.contains(entityId);
     }
 
-    /** Jake dessinés en ce moment (par SHAffichages ou par BlockDisplayCreator). */
+    /** Jake dessinés en ce moment (par SHNPCHolograms ou par BlockDisplayCreator). */
     Collection<Jake> drawn() {
         return drawn;
     }

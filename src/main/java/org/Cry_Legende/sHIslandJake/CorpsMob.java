@@ -1,13 +1,13 @@
 package org.Cry_Legende.sHIslandJake;
 
-import org.Cry_Legende.sHAffichages.api.Affichages;
-import org.Cry_Legende.sHAffichages.api.Pnj;
-import org.Cry_Legende.sHAffichages.api.ReglagesPnj;
+import org.Cry_Legende.sHNPCHolograms.api.Affichages;
+import org.Cry_Legende.sHNPCHolograms.api.Pnj;
+import org.Cry_Legende.sHNPCHolograms.api.ReglagesPnj;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 
 /**
- * Corps de secours : une créature montrée par SHAffichages, jamais écrite dans son fichier. Il choisit seul à qui la montrer
+ * Corps de secours : une créature montrée par SHNPCHolograms, jamais écrite dans son fichier. Il choisit seul à qui la montrer
  * (distance, murs). Le regard par joueur est fait par le suivi ({@link JakeTracker}). Fil principal.
  */
 final class CorpsMob implements Corps {
