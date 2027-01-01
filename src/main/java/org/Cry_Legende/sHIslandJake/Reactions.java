@@ -346,7 +346,7 @@ final class Reactions {
             return null;
         }
         if (ligne.indexOf('%') >= 0 && Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
-            ligne = Variables.remplacer(player, ligne);
+            ligne = Variables.afficher(player, ligne);
         }
         return jetons(player, jake, ligne);
     }

@@ -376,7 +376,7 @@ final class BonusIles {
             // comme les répliques des réactions : ses placeholders sont lus pour le joueur
             String ligne = replique;
             if (ligne.indexOf('%') >= 0 && Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
-                ligne = Variables.remplacer(player, ligne);
+                ligne = Variables.afficher(player, ligne);
             }
             if (reaction.isEmpty()) {
                 plugin.reactions().dire(player, ligne);

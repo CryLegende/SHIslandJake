@@ -48,7 +48,7 @@ final class AlertCondition {
     private String lines(Player player) {
         StringBuilder out = new StringBuilder();
         for (String raw : plugin.messages().lines("alerte")) {
-            String line = raw.indexOf('%') >= 0 ? Variables.remplacer(player, raw) : raw;
+            String line = Variables.afficher(player, raw);
             if (!line.isBlank()) {
                 out.append(out.isEmpty() ? "" : "\n").append(line);
             }
